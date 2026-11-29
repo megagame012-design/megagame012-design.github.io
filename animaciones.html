@@ -121,6 +121,29 @@ section.demo{margin:0 0 56px}
 .play .sec-h:nth-child(2)::after{animation-delay:calc(120ms * var(--slow))}
 .play .sec-h:nth-child(3)::after{animation-delay:calc(240ms * var(--slow))}
 
+
+/* ---------- 8 · Cambio de contenido (salida rápida + entrada en cascada) ---------- */
+.swapdemo{padding:18px}
+.segs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.segs button{padding:9px 14px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--sep);font-size:14px;font-weight:600;color:var(--label-2);transition:background-color var(--m-fast) ease,color var(--m-fast) ease,transform var(--m-press) var(--ease-out)}
+.segs button:active{transform:scale(.96)}
+.segs button[aria-pressed=true]{background:var(--accent);color:#000;box-shadow:none}
+.swapgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;min-height:250px}
+.mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.mhead b{font-family:var(--serif);font-size:30px;font-weight:600}
+/* ---------- 9 · Cambio de pestaña ---------- */
+.tabsdemo{display:flex;flex-direction:column;height:360px}
+.tabsdemo .panel{flex:1;padding:22px;overflow:hidden}
+.tabsdemo .panel h4{font-family:var(--serif);font-size:34px;font-weight:600;margin-bottom:10px}
+.tabsdemo .bar{display:flex;justify-content:space-around;padding:10px;margin:0 14px 14px;border-radius:999px;background:rgba(24,20,17,.7);box-shadow:inset 0 0 0 .5px var(--sep)}
+.tabsdemo .bar button{font-size:13px;font-weight:600;color:var(--label-2);padding:8px 12px;border-radius:999px}
+.tabsdemo .bar button[aria-pressed=true]{color:var(--gold);background:rgba(212,175,55,.14)}
+/* ---------- 10 · Aviso ---------- */
+.toastdemo{height:200px;position:relative;overflow:hidden;display:grid;place-items:center}
+.toastx{position:absolute;left:50%;top:16px;display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:999px;background:rgba(24,20,17,.85);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16),0 10px 34px rgba(0,0,0,.4);font-weight:600;font-size:15px;transform:translate(-50%,-160%) scale(.9);opacity:0;transition:transform calc(260ms * var(--slow)) cubic-bezier(.4,0,1,1),opacity calc(180ms * var(--slow)) ease}
+.toastx.on{transform:translate(-50%,0);opacity:1;transition:transform calc(520ms * var(--slow)) cubic-bezier(.34,1.32,.64,1),opacity calc(220ms * var(--slow)) ease}
+.toastx i{color:var(--gold);font-style:normal}
+
 /* ---------- Reducir movimiento: solo fundidos, sin desplazamientos ---------- */
 .reduce .play .hero .ph,.reduce .play .hero h3,.reduce .play .hero h3 span,.reduce .play .hero .over,.reduce .play .band .stage3d{animation-name:fade}
 .reduce .play .hero .rule,.reduce .play .sec-h::after{animation:none}
@@ -190,6 +213,34 @@ section.demo{margin:0 0 56px}
     <div class="stage"><div class="secs"><p class="sec-h">La hermandad</p><p class="sec-h">Itinerario</p><p class="sec-h">Fotos</p></div></div>
     <button class="chip replay" data-replay="secs">Repetir</button>
   </section>
+
+  <section class="demo" data-demo="swap">
+    <div class="demo-h"><h2>Cambio de contenido</h2><span class="n">8 · Jornadas, Penitencia/Gloria, Cultos/Todas</span></div>
+    <p class="why">Al cambiar de jornada (o de Penitencia a Gloria, o de Cultos a Todas), lo que había se va rápido hacia arriba y lo nuevo entra con las tarjetas en cascada. Si se toca otra jornada a mitad, la animación se corta y entra directamente la última: nunca se queda a medias.</p>
+    <p class="spec">salida 130 ms (sube 6 px y se funde) · entrada 340 ms ease-out · tarjetas en cascada 45 ms (máximo 12) · interrumpible</p>
+    <div class="stage"><div class="swapdemo"><div class="segs" id="jseg"><button aria-pressed="true" data-j="0">Vísperas</button><button aria-pressed="false" data-j="1">Domingo de Ramos</button><button aria-pressed="false" data-j="2">Jueves Santo</button></div><div class="swapgrid" id="jgrid"></div></div></div>
+  </section>
+
+  <section class="demo" data-demo="month">
+    <div class="demo-h"><h2>Cambio de mes</h2><span class="n">8b · Agenda</span></div>
+    <p class="why">Igual, pero con dirección: con la flecha derecha el mes se va hacia la izquierda y el siguiente entra desde la derecha (y al revés). Corrige además el escritorio, donde ahora no se mueve.</p>
+    <p class="spec">salida 130 ms (14 px hacia el lado contrario) · entrada 340 ms (18 px desde el lado de la flecha)</p>
+    <div class="stage"><div class="swapdemo"><div class="mhead"><button class="chip" data-m="-1">‹ Anterior</button><b id="mname">Diciembre</b><button class="chip" data-m="1">Siguiente ›</button></div><div class="swapgrid" id="mgrid"></div></div></div>
+  </section>
+
+  <section class="demo" data-demo="tabs">
+    <div class="demo-h"><h2>Cambio de pestaña</h2><span class="n">9 · Barra de pestañas</span></div>
+    <p class="why">Se usa muchísimo, así que es casi instantáneo: la pestaña anterior desaparece al momento y la nueva sube 8 px y aparece en 240 ms. Da sensación de cambio sin hacer esperar.</p>
+    <p class="spec">salida instantánea · entrada 240 ms ease-out · translateY(8px)</p>
+    <div class="stage"><div class="tabsdemo"><div class="panel" id="tpanel"></div><div class="bar" id="tbar"><button aria-pressed="true" data-t="Hoy">Hoy</button><button aria-pressed="false" data-t="Agenda">Agenda</button><button aria-pressed="false" data-t="Hermandades">Hermandades</button><button aria-pressed="false" data-t="Fototeca">Fototeca</button></div></div></div>
+  </section>
+
+  <section class="demo" data-demo="toast">
+    <div class="demo-h"><h2>Avisos</h2><span class="n">10 · «Añadido al calendario», «Hermandad guardada»…</span></div>
+    <p class="why">El aviso baja con un muelle suave (entrada) y se va mucho más rápido hacia arriba (salida). La salida siempre es más rápida que la entrada: el sistema responde, no hace esperar.</p>
+    <p class="spec">entrada 520 ms muelle · salida 260 ms (acelera al irse)</p>
+    <div class="stage"><div class="toastdemo"><div class="toastx" id="toastx"><i>✓</i>Añadido al calendario</div><button class="btn" id="tbtn">Mostrar aviso</button></div></div>
+  </section>
 </div>
 <script>
 const R = '/img/';
@@ -216,6 +267,34 @@ function buildPhotos(){
 (function(){ const o = document.getElementById('orbit'), n = 8, r = 300; o.innerHTML = Array.from({ length:n }, (_, i) => `<div class="tile" style="transform:rotateY(${i * 360 / n}deg) translateZ(${r}px)"><img src="${R + PICS[i][0]}" alt=""></div>`).join(''); })();
 // 6 · Cuenta atrás
 let m = 36; setInterval(() => { m = m === 0 ? 59 : m - 1; const b = document.getElementById('cd-m'); b.innerHTML = `<span>${String(m).padStart(2, '0')}</span>`; b.classList.remove('tick'); void b.offsetWidth; b.classList.add('tick'); }, 2000);
+
+
+// 8 · swap (el mismo algoritmo que se aplicará en la web)
+const tok = new WeakMap(), slow = () => +getComputedStyle(root).getPropertyValue('--slow') || 1, isReduce = () => root.classList.contains('reduce');
+function swap(el, render, dir = 0){
+  const k = {}; tok.set(el, k);
+  if (isReduce() || !el.animate) { render(); el.animate && el.animate([{ opacity:0 }, { opacity:1 }], { duration:150 * slow() }); return; }
+  el.getAnimations().forEach(a => a.cancel());
+  const out = el.animate([{ opacity:1, transform:'none' }, { opacity:0, transform:`translate(${-dir * 14}px,${dir ? 0 : -6}px)` }], { duration:130 * slow(), easing:'cubic-bezier(.4,0,1,1)', fill:'forwards' });
+  out.finished.catch(() => {}).then(() => {
+    if (tok.get(el) !== k) return;
+    render(); out.cancel();
+    el.animate([{ opacity:0, transform:`translate(${dir * 18}px,${dir ? 0 : 10}px)` }, { opacity:1, transform:'none' }], { duration:340 * slow(), easing:'cubic-bezier(.23,1,.32,1)' });
+    [...el.querySelectorAll('.card')].slice(0, 12).forEach((c, i) => c.animate([{ opacity:0, transform:'translateY(14px)' }, { opacity:1, transform:'none' }], { duration:420 * slow(), delay:(40 + i * 45) * slow(), easing:'cubic-bezier(.23,1,.32,1)', fill:'backwards' }));
+  });
+}
+const J = [[0,3],[1,4,5],[6,7,8,2]];
+const cards = ix => ix.map(i => `<button class="card"><div class="ph" style="aspect-ratio:3/4"><img src="${R + PICS[i][0]}" alt=""></div><b>${PICS[i][1]}</b></button>`).join('');
+const jgrid = document.getElementById('jgrid'); jgrid.innerHTML = cards(J[0]);
+document.getElementById('jseg').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (!b) return; document.querySelectorAll('#jseg button').forEach(x => x.setAttribute('aria-pressed', x === b)); swap(jgrid, () => { jgrid.innerHTML = cards(J[+b.dataset.j]); }); });
+const MN = ['Octubre','Noviembre','Diciembre','Enero','Febrero','Marzo']; let mi = 2;
+const mgrid = document.getElementById('mgrid'); mgrid.innerHTML = cards([mi, mi + 1]);
+document.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { const d = +b.dataset.m; mi = Math.max(0, Math.min(5, mi + d)); document.getElementById('mname').textContent = MN[mi]; swap(mgrid, () => { mgrid.innerHTML = cards([mi % 9, (mi + 4) % 9, (mi + 6) % 9]); }, d); }));
+// 9 · pestañas
+const tp = document.getElementById('tpanel'); const panel = n => `<h4>${n}</h4><p class="why">Contenido de ${n}. La pestaña nueva aparece subiendo 8 px.</p>`; tp.innerHTML = panel('Hoy');
+document.getElementById('tbar').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; document.querySelectorAll('#tbar button').forEach(x => x.setAttribute('aria-pressed', x === b)); tp.innerHTML = panel(b.dataset.t); if (!isReduce()) tp.animate([{ opacity:0, transform:'translateY(8px)' }, { opacity:1, transform:'none' }], { duration:240 * slow(), easing:'cubic-bezier(.23,1,.32,1)' }); });
+// 10 · aviso
+let tt; document.getElementById('tbtn').addEventListener('click', () => { const x = document.getElementById('toastx'); x.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => x.classList.remove('on'), 1800 * slow()); });
 
 const replay = n => n === 'feed' ? buildFeed() : n === 'photos' ? buildPhotos() : play(n);
 document.addEventListener('click', e => { const b = e.target.closest('[data-replay]'); if (b) replay(b.dataset.replay); });
