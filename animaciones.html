@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Animaciones · SS Ciudad Real</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   SS Ciudad Real · Banco de pruebas de animaciones («Cortejo»)
+   Cada pieza se puede repetir, ver a cámara lenta (×4) y con «reducir movimiento».
+   ===================================================================== */
+:root{
+  --bg:#0A0908;--cell:#171412;--cell-2:#221E1A;--label:#F6F2EA;--label-2:rgba(240,232,218,.62);--sep:rgba(212,175,55,.16);--accent:#D4AF37;--gold:#E3C66B;
+  --serif:'Cormorant Garamond',Georgia,serif;--font:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  /* Tokens de movimiento */
+  --slow:1;                                   /* ×4 en cámara lenta */
+  --ease-out:cubic-bezier(.23,1,.32,1);       /* entradas y respuestas */
+  --ease-io:cubic-bezier(.77,0,.175,1);       /* desplazamientos en pantalla */
+  --ease-hero:cubic-bezier(.16,1,.3,1);       /* apertura, más lenta y serena */
+  --m-press:calc(120ms * var(--slow));
+  --m-fast:calc(200ms * var(--slow));
+  --m-base:calc(320ms * var(--slow));
+  --m-reveal:calc(620ms * var(--slow));
+  --m-hero:calc(1400ms * var(--slow));
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--label);font-family:var(--font);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 20px 80px}
+header.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;padding:12px 0 28px;border-bottom:.5px solid var(--sep);margin-bottom:34px}
+header.top h1{font-family:var(--serif);font-weight:600;font-size:44px;line-height:1}
+header.top p{color:var(--label-2);margin-top:8px;max-width:58ch;line-height:1.45}
+.ctrls{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:10px 16px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--sep);font-size:14px;font-weight:600;color:var(--label-2);transition:background-color var(--m-fast) ease,color var(--m-fast) ease,transform var(--m-press) var(--ease-out)}
+.chip:active{transform:scale(.96)}
+.chip[aria-pressed=true]{background:var(--accent);color:#000;box-shadow:none}
+section.demo{margin:0 0 56px}
+.demo-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:6px}
+.demo-h h2{font-family:var(--serif);font-weight:600;font-size:30px}
+.demo-h .n{font-size:12px;font-weight:700;letter-spacing:.16em;color:var(--gold);text-transform:uppercase}
+.why{color:var(--label-2);font-size:15px;line-height:1.5;max-width:70ch;margin-bottom:14px}
+.spec{font:12px/1.5 ui-monospace,Menlo,monospace;color:rgba(240,232,218,.5);margin-bottom:16px}
+.stage{position:relative;border-radius:22px;overflow:hidden;background:var(--cell);box-shadow:inset 0 0 0 .5px var(--sep)}
+.replay{margin-top:12px}
+
+/* ---------- 1 · Apertura de la portada (una vez por sesión) ---------- */
+.hero{position:relative;height:560px;display:flex;flex-direction:column;justify-content:flex-end;padding:0 28px 34px;isolation:isolate;background:#0A0908;overflow:hidden}
+.hero .ph{position:absolute;inset:0;z-index:-2}
+.hero .ph img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,9,8,.5) 0%,rgba(10,9,8,0) 18%,rgba(10,9,8,0) 45%,rgba(10,9,8,.6) 66%,rgba(10,9,8,.94) 88%,#0A0908 100%)}
+.hero .over{font-size:12px;font-weight:700;letter-spacing:.16em;color:var(--gold);text-transform:uppercase}
+.hero h3{font-family:var(--serif);font-weight:600;font-size:clamp(46px,8vw,84px);line-height:.94;margin-top:10px}
+.hero h3 span{display:block;color:var(--gold)}
+.hero .quote{font-family:var(--serif);font-size:23px;color:rgba(246,242,234,.86);margin-top:12px}
+.hero .rule{display:block;height:1px;width:220px;margin-top:18px;background:linear-gradient(90deg,var(--accent),transparent);transform-origin:0 50%}
+.play .hero .ph{animation:heroPhoto var(--m-hero) var(--ease-hero) both}
+.play .hero .over{animation:rise calc(700ms * var(--slow)) var(--ease-out) calc(250ms * var(--slow)) both}
+.play .hero h3{animation:rise calc(900ms * var(--slow)) var(--ease-hero) calc(380ms * var(--slow)) both}
+.play .hero h3 span{animation:rise calc(900ms * var(--slow)) var(--ease-hero) calc(500ms * var(--slow)) both}
+.play .hero .quote{animation:fade calc(800ms * var(--slow)) ease calc(760ms * var(--slow)) both}
+.play .hero .rule{animation:draw calc(900ms * var(--slow)) var(--ease-hero) calc(860ms * var(--slow)) both}
+@keyframes heroPhoto{from{opacity:0;transform:scale(1.07)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes draw{from{transform:scaleX(0)}to{transform:none}}
+
+/* ---------- 2 · Revelado al desplazar (una vez por elemento) ---------- */
+.feed{height:420px;overflow-y:auto;padding:18px;scrollbar-width:thin}
+.feed .lead{color:var(--label-2);font-size:14px;padding:120px 4px 160px;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.card{border-radius:18px;overflow:hidden;background:var(--cell-2);box-shadow:inset 0 0 0 .5px var(--sep);text-align:left;transition:transform var(--m-press) var(--ease-out)}
+.card .ph{aspect-ratio:4/5;background:#1d1915;overflow:hidden}
+.card .ph img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
+.card b{display:block;font-family:var(--serif);font-size:21px;font-weight:600;line-height:1.1;padding:12px 14px 4px}
+.card small{display:block;font-size:13px;color:var(--label-2);padding:0 14px 14px}
+.m-rev{opacity:0;transform:translateY(18px)}
+.m-rev.m-in{opacity:1;transform:none;transition:opacity var(--m-reveal) var(--ease-out),transform var(--m-reveal) var(--ease-out);transition-delay:var(--d,0ms)}
+
+/* ---------- 3 · Foto que llega ---------- */
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:18px}
+.photos .ph{aspect-ratio:3/4;border-radius:16px;overflow:hidden;background:linear-gradient(110deg,#171412 30%,#221E1A 50%,#171412 70%);background-size:300% 100%;animation:shimmer 1.4s linear infinite}
+.photos img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transform:scale(1.04);transition:opacity calc(520ms * var(--slow)) ease,transform calc(900ms * var(--slow)) var(--ease-out)}
+.photos img.is-loaded{opacity:1;transform:none}
+@keyframes shimmer{to{background-position:-150% 0}}
+
+/* ---------- 4 · Pulsación ---------- */
+.press{display:flex;flex-wrap:wrap;gap:16px;padding:22px}
+.press .card{width:200px}
+.press .card:active{transform:scale(.97)}
+.btn{padding:14px 22px;border-radius:999px;background:var(--accent);color:#000;font-weight:700;transition:transform var(--m-press) var(--ease-out),filter var(--m-fast) ease}
+.btn:active{transform:scale(.96);filter:brightness(.92)}
+.ghost{padding:14px 22px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--sep);font-weight:600;transition:transform var(--m-press) var(--ease-out),background-color var(--m-fast) ease}
+.ghost:active{transform:scale(.96);background:var(--cell-2)}
+
+/* ---------- 5 · Entrada de la galería giratoria 3D ---------- */
+.band{height:340px;position:relative;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.band .stage3d{position:absolute;inset:0;perspective:900px}
+.band .orbit{position:absolute;left:50%;top:50%;transform-style:preserve-3d;animation:spin3d calc(40s * var(--slow)) linear infinite}
+.band .tile{position:absolute;width:150px;height:200px;margin:-100px 0 0 -75px;border-radius:14px;overflow:hidden;backface-visibility:hidden;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.band .tile img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.band .floor{position:absolute;left:10%;right:10%;bottom:28px;height:30px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);opacity:.8}
+@keyframes spin3d{from{transform:rotateY(0)}to{transform:rotateY(-360deg)}}
+.play .band .stage3d{animation:bandIn calc(1200ms * var(--slow)) var(--ease-hero) both}
+.play .band .floor{animation:fade calc(1200ms * var(--slow)) ease both}
+@keyframes bandIn{from{opacity:0;transform:scale(.9) translateY(14px)}to{opacity:1;transform:none}}
+
+/* ---------- 6 · Cuenta atrás que gira el dígito ---------- */
+.count{display:flex;gap:26px;padding:30px 28px}
+.u{display:flex;flex-direction:column;gap:6px}
+.u b{display:block;font-family:var(--serif);font-weight:600;font-size:72px;line-height:.85;font-variant-numeric:lining-nums tabular-nums;overflow:hidden;height:62px}
+.u b span{display:block}
+.u:first-child b{color:#ECD596}
+.u i{font-style:normal;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--label-2)}
+.u b.tick span{animation:tick calc(520ms * var(--slow)) var(--ease-out)}
+@keyframes tick{from{opacity:0;transform:translateY(55%)}to{opacity:1;transform:none}}
+
+/* ---------- 7 · Hilo dorado de las secciones ---------- */
+.secs{padding:24px 28px}
+.sec-h{display:flex;align-items:center;gap:12px;font-family:var(--serif);font-weight:600;font-size:26px;margin:14px 0}
+.sec-h::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(212,175,55,.55),transparent);transform-origin:0 50%}
+.play .sec-h::after{animation:draw calc(900ms * var(--slow)) var(--ease-hero) both}
+.play .sec-h:nth-child(2)::after{animation-delay:calc(120ms * var(--slow))}
+.play .sec-h:nth-child(3)::after{animation-delay:calc(240ms * var(--slow))}
+
+/* ---------- Reducir movimiento: solo fundidos, sin desplazamientos ---------- */
+.reduce .play .hero .ph,.reduce .play .hero h3,.reduce .play .hero h3 span,.reduce .play .hero .over,.reduce .play .band .stage3d{animation-name:fade}
+.reduce .play .hero .rule,.reduce .play .sec-h::after{animation:none}
+.reduce .m-rev{transform:none}
+.reduce .photos img{transform:none}
+.reduce .band .orbit{animation-play-state:paused}
+.reduce .u b.tick span{animation-name:fade}
+.reduce .card:active,.reduce .btn:active,.reduce .ghost:active{transform:none}
+</style></head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><h1>Animaciones</h1><p>Banco de pruebas del movimiento de SS Ciudad Real. Cada pieza se repite con su botón; «Cámara lenta» la reproduce cuatro veces más despacio para ver los detalles, y «Reducir movimiento» muestra cómo la ve quien lo tiene activado en su móvil.</p></div>
+    <div class="ctrls"><button class="chip" id="slow" aria-pressed="false">Cámara lenta ×4</button><button class="chip" id="reduce" aria-pressed="false">Reducir movimiento</button><button class="chip" id="all">Repetir todo</button></div>
+  </header>
+
+  <section class="demo" data-demo="hero">
+    <div class="demo-h"><h2>Apertura de la portada</h2><span class="n">1 · Hoy</span></div>
+    <p class="why">Solo la primera vez que se abre la web en cada visita. La foto se asienta (de 107 % a 100 %) mientras aparecen la fecha, el titular por líneas, la frase y un hilo dorado. Es el único momento «de cine»: no se repite al cambiar de pestaña.</p>
+    <p class="spec">foto 1400 ms ease-hero · fecha +250 ms · líneas +380/+500 ms · frase +760 ms · hilo +860 ms · solo transform y opacity</p>
+    <div class="stage"><div class="hero"><div class="ph"><img src="/img/portada.jpg" alt=""></div><p class="over">Domingo, 29 de noviembre</p><h3>Semana Santa<span>de Ciudad Real</span></h3><p class="quote">La idea no es grabar, es sentir.</p><i class="rule"></i></div></div>
+    <button class="chip replay" data-replay="hero">Repetir</button>
+  </section>
+
+  <section class="demo" data-demo="feed">
+    <div class="demo-h"><h2>Revelado al desplazar</h2><span class="n">2 · Todas las secciones</span></div>
+    <p class="why">Las tarjetas que entran en pantalla al bajar suben 18 px y aparecen, en cascada de 60 ms dentro del mismo grupo (máximo 240 ms). Lo que ya se ve al abrir no se anima, y cada tarjeta solo se revela una vez: al volver arriba no se repite. Baja dentro del recuadro.</p>
+    <p class="spec">620 ms ease-out · translateY(18px) → 0 · cascada 60 ms · IntersectionObserver, una sola vez</p>
+    <div class="stage"><div class="feed" id="feed"><p class="lead">↓ Baja para ver cómo entran las hermandades</p><div class="grid" id="grid"></div></div></div>
+    <button class="chip replay" data-replay="feed">Repetir</button>
+  </section>
+
+  <section class="demo" data-demo="photos">
+    <div class="demo-h"><h2>Foto que llega</h2><span class="n">3 · Fotos grandes</span></div>
+    <p class="why">Mientras carga, brillo suave de esqueleto (ya existe). Al llegar, la foto aparece y se asienta del 104 % al 100 %: se nota que «llega» sin dar un salto. No se aplica a las portadas con paralaje, que ya se mueven.</p>
+    <p class="spec">opacidad 520 ms · escala 900 ms ease-out · aquí con un retraso simulado de red</p>
+    <div class="stage"><div class="photos" id="photos"></div></div>
+    <button class="chip replay" data-replay="photos">Repetir</button>
+  </section>
+
+  <section class="demo" data-demo="press">
+    <div class="demo-h"><h2>Pulsación</h2><span class="n">4 · Botones y tarjetas</span></div>
+    <p class="why">Respuesta inmediata al tocar: la tarjeta baja al 97 % y el botón al 96 %, y al soltar vuelve rápido. Unifica los valores que hoy varían entre pantallas (0,9 a 0,985).</p>
+    <p class="spec">120 ms ease-out · scale(.97) tarjetas · scale(.96) botones</p>
+    <div class="stage"><div class="press"><button class="card"><div class="ph"><img src="/img/gloria/carmen/02.jpg" alt=""></div><b>Hermandad del Carmen</b><small>Mantén pulsado</small></button><div style="display:flex;flex-direction:column;gap:12px;justify-content:center"><button class="btn">Ver ficha</button><button class="ghost">Compartir</button></div></div></div>
+  </section>
+
+  <section class="demo" data-demo="band">
+    <div class="demo-h"><h2>Entrada de la galería giratoria</h2><span class="n">5 · Galerías 3D</span></div>
+    <p class="why">La galería no cambia: sigue girando en su cilindro. Solo se añade su entrada cuando aparece en pantalla por primera vez: el cilindro se acerca desde el 90 % y se posa, con una sombra de contacto debajo. (Aquí es una galería simplificada solo para enseñar la entrada.)</p>
+    <p class="spec">1200 ms ease-hero · scale(.9) translateY(14px) → 0 · sombra en fundido</p>
+    <div class="stage"><div class="band"><div class="stage3d"><div class="orbit" id="orbit"></div></div><span class="floor"></span></div></div>
+    <button class="chip replay" data-replay="band">Repetir</button>
+  </section>
+
+  <section class="demo" data-demo="count">
+    <div class="demo-h"><h2>Cuenta atrás</h2><span class="n">6 · Hoy</span></div>
+    <p class="why">Cuando cambia un número (cada minuto), la cifra nueva sube desde abajo. Pequeño y tranquilo, acorde con «más calma» de la cuenta atrás. Aquí cambia cada 2 segundos para verlo.</p>
+    <p class="spec">520 ms ease-out · translateY(55%) → 0</p>
+    <div class="stage"><div class="count"><div class="u"><b id="cd-d"><span>104</span></b><i>días</i></div><div class="u"><b id="cd-h"><span>05</span></b><i>horas</i></div><div class="u"><b id="cd-m"><span>36</span></b><i>minutos</i></div></div></div>
+  </section>
+
+  <section class="demo" data-demo="secs">
+    <div class="demo-h"><h2>Hilo dorado de las secciones</h2><span class="n">7 · Fichas y artículos</span></div>
+    <p class="why">El hilo dorado que acompaña a cada titular de sección se dibuja de izquierda a derecha cuando la sección aparece. Refuerza el aire de libro sin distraer.</p>
+    <p class="spec">900 ms ease-hero · scaleX(0) → 1 desde la izquierda · cascada 120 ms</p>
+    <div class="stage"><div class="secs"><p class="sec-h">La hermandad</p><p class="sec-h">Itinerario</p><p class="sec-h">Fotos</p></div></div>
+    <button class="chip replay" data-replay="secs">Repetir</button>
+  </section>
+</div>
+<script>
+const R = '/img/';
+const PICS = [['gloria/carmen/02.jpg','Hermandad del Carmen'],['portada-esperanza.jpg','Esperanza'],['dolores.jpg','Dolores (Santiago)'],['pasion-nazareno.jpg','Jesús Nazareno'],['portada-milagrosa.jpg','Milagrosa'],['inmaculada.jpg','Inmaculada'],['santa-teresa.jpg','Santa Teresa'],['portada-cristo-rey.jpg','Cristo Rey'],['san-juan-cruz.jpg','San Juan de la Cruz']];
+const root = document.documentElement;
+const play = name => { const s = document.querySelector(`[data-demo="${name}"]`); s.classList.remove('play'); void s.offsetWidth; s.classList.add('play'); };
+
+// 2 · Revelado
+function buildFeed(){
+  const g = document.getElementById('grid'); g.innerHTML = PICS.map(([f, n]) => `<button class="card m-rev"><div class="ph"><img src="${R + f}" alt=""></div><b>${n}</b><small>Ver ficha</small></button>`).join('');
+  document.getElementById('feed').scrollTop = 0;
+  const io = new IntersectionObserver(es => {
+    const entering = es.filter(e => e.isIntersecting);
+    entering.forEach((e, i) => { e.target.style.setProperty('--d', Math.min(i * 60, 240) + 'ms'); e.target.classList.add('m-in'); io.unobserve(e.target); });
+  }, { root: document.getElementById('feed'), rootMargin: '0px 0px -8% 0px' });
+  g.querySelectorAll('.m-rev').forEach(c => io.observe(c));
+}
+// 3 · Fotos con retraso simulado
+function buildPhotos(){
+  const p = document.getElementById('photos'); p.innerHTML = PICS.slice(0, 3).map(() => `<div class="ph"><img alt=""></div>`).join('');
+  p.querySelectorAll('img').forEach((im, i) => setTimeout(() => { im.onload = () => im.classList.add('is-loaded'); im.src = R + PICS[i + 3][0] + '?t=' + Date.now(); }, (700 + i * 500) * (root.classList.contains('slow') ? 4 : 1)));
+}
+// 5 · Galería simplificada
+(function(){ const o = document.getElementById('orbit'), n = 8, r = 300; o.innerHTML = Array.from({ length:n }, (_, i) => `<div class="tile" style="transform:rotateY(${i * 360 / n}deg) translateZ(${r}px)"><img src="${R + PICS[i][0]}" alt=""></div>`).join(''); })();
+// 6 · Cuenta atrás
+let m = 36; setInterval(() => { m = m === 0 ? 59 : m - 1; const b = document.getElementById('cd-m'); b.innerHTML = `<span>${String(m).padStart(2, '0')}</span>`; b.classList.remove('tick'); void b.offsetWidth; b.classList.add('tick'); }, 2000);
+
+const replay = n => n === 'feed' ? buildFeed() : n === 'photos' ? buildPhotos() : play(n);
+document.addEventListener('click', e => { const b = e.target.closest('[data-replay]'); if (b) replay(b.dataset.replay); });
+const toggle = (id, cls, fn) => document.getElementById(id).addEventListener('click', e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); root.classList.toggle(cls, on); fn && fn(on); });
+toggle('slow', 'slow', on => root.style.setProperty('--slow', on ? 4 : 1));
+toggle('reduce', 'reduce');
+const all = () => { ['hero', 'band', 'secs'].forEach(play); buildFeed(); buildPhotos(); };
+document.getElementById('all').addEventListener('click', all);
+all();
+</script>
+</body></html>
