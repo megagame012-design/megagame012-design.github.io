@@ -2260,9 +2260,12 @@ Object.assign(__exports, { ensIcon, TIPOS, PASOS, CITAS, nextCitas });
 });
 __def("js/screens/casete.js", function(__exports){
 /* SS Ciudad Real · Casete de Hoy: la marcha del día (data/marchas.js).
-   El casete es el reproductor: el botón dorado lo pone en marcha, las bobinas giran
-   y la cinta pasa de una a otra según avanza la marcha. Suena desde YouTube (canales
-   de las bandas), con su reproductor visible debajo, como piden sus condiciones.
+   El casete es el reproductor. Al pulsar el botón dorado del pie, las letras de la
+   etiqueta se desvanecen y la etiqueta se convierte en el vídeo de YouTube, que
+   aparece fundido con el crema del papel. Al pausar, el vídeo se blanquea y vuelven
+   las letras. La línea de tiempo se despliega en el pie la primera vez y se queda:
+   se puede tocar o arrastrar para avanzar o retroceder.
+   El vídeo se ve entero mientras suena (condiciones de YouTube).
    No se carga nada de YouTube hasta que se pulsa el botón. */
 const { esc, MONTHS, WEEKDAYS, parseISO, TODAY } = __req("js/util.js");
 const { prefs } = __req("js/settings.js");
@@ -2317,8 +2320,6 @@ const svg = () => `<svg class="cas-svg" viewBox="0 0 1460 833" aria-hidden="true
   ${hub(XA)}${hub(XB)}
   <path d="M290 833 350 655H1110L1165 833" class="cas-foot"/>
   <path d="M357 662H1103" class="cas-foot-hi"/>
-  <circle cx="472" cy="756" r="23" class="cas-pin"/><circle cx="983" cy="756" r="23" class="cas-pin"/>
-  <rect x="566" y="714" width="40" height="40" rx="7" class="cas-pin"/><rect x="842" y="714" width="40" height="40" rx="7" class="cas-pin"/>
 </svg>`;
 
 // Accesos directos: la misma grabación en Apple Music y Spotify; si no está, búsqueda en la app
@@ -2333,31 +2334,31 @@ const dayTxt = () => { const d = parseISO(TODAY); return `${WEEKDAYS[d.getDay()]
 function casete(m){
   if (!m) return '';
   const long = m.t.length > 28 ? ' is-xlong' : m.t.length > 20 ? ' is-long' : '';
-  const d = parseISO(TODAY);
   return `<div class="cas" data-cas>
     <div class="cas-tape-wrap" data-cas-tape>
       ${svg()}
-      <div class="cas-head"><span class="cas-side" aria-hidden="true">A</span><span class="cas-kicker">Marcha del día</span><span class="cas-date">${esc(dayTxt())}</span></div>
-      <p class="cas-title${long}">${esc(m.t)}</p>
-      <p class="cas-by">${esc(m.b)}</p>
-      <span class="cas-mark cas-mark-l">SS Ciudad Real</span>
-      <span class="cas-mark cas-mark-r">${esc(MONTHS[d.getMonth()])} • ${String(d.getDate()).padStart(2, '0')}</span>
-    </div>
-    <div class="cas-deck">
-      <button type="button" class="cas-play" data-cas-play aria-label="Escuchar ${esc(m.t)}">
-        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>
-        <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>
-      </button>
-      <div class="cas-meter">
-        <div class="cas-bar"><span data-cas-fill></span></div>
-        <div class="cas-times tnum"><span data-cas-cur>0:00</span><span data-cas-dur>Pulsa para escuchar</span></div>
+      <div class="cas-screen" aria-hidden="true"><div class="cas-vid"><div data-cas-frame></div></div></div>
+      <div class="cas-face">
+        <div class="cas-head" style="--i:0"><span class="cas-logo" role="img" aria-label="SS Ciudad Real"></span><span class="cas-kicker">Marcha del día</span><span class="cas-date">${esc(dayTxt())}</span></div>
+        <p class="cas-title${long}" style="--i:1">${esc(m.t)}</p>
+        <p class="cas-by" style="--i:2">${esc(m.b)}</p>
+      </div>
+      <div class="cas-ctrl">
+        <button type="button" class="cas-play" data-cas-play aria-label="Escuchar ${esc(m.t)}">
+          <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>
+        </button>
+        <div class="cas-track" data-cas-track role="slider" tabindex="-1" aria-label="Posición de la marcha" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00">
+          <span class="cas-rail"><span class="cas-fill" data-cas-fill></span><span class="cas-knob" data-cas-knob></span></span>
+        </div>
+        <span class="cas-time tnum" data-cas-cur>0:00</span>
       </div>
     </div>
+    <p class="cas-status" data-cas-status aria-live="polite"></p>
     <div class="cas-apps" role="group" aria-label="Escuchar en otras apps">
       <a class="cas-app" href="${esc(amUrl(m))}" target="_blank" rel="noopener">${AM_ICON}<span>Apple Music</span></a>
       <a class="cas-app" href="${esc(spUrl(m))}" target="_blank" rel="noopener">${SP_ICON}<span>Spotify</span></a>
     </div>
-    <div class="cas-video" data-cas-video hidden><div data-cas-frame></div></div>
     <p class="cas-note">Suena desde YouTube, en el canal de la banda</p>
   </div>`;
 }
@@ -2376,40 +2377,51 @@ const ytApi = () => apiP || (apiP = new Promise((ok, ko) => {
 function wireCasete(root, m){
   const el = root.querySelector('[data-cas]'); if (!el || !m) return () => {};
   const $c = s => el.querySelector(s);
-  const btn = $c('[data-cas-play]'), fill = $c('[data-cas-fill]'), cur = $c('[data-cas-cur]'), dur = $c('[data-cas-dur]');
-  const ta = $c('#cas-ta'), tb = $c('#cas-tb'), vid = $c('[data-cas-video]');
+  const btn = $c('[data-cas-play]'), track = $c('[data-cas-track]'), fill = $c('[data-cas-fill]'), knob = $c('[data-cas-knob]');
+  const cur = $c('[data-cas-cur]'), status = $c('[data-cas-status]'), ta = $c('#cas-ta'), tb = $c('#cas-tb');
   if (prefs.motionOff) el.classList.add('no-motion');
-  let player = null, tick = 0, triedAlt = false, loading = false;
+  let player = null, tick = 0, triedAlt = false, loading = false, drag = null;
 
-  const paint = () => {
-    if (!player?.getDuration) return;
-    const d = player.getDuration() || 0, t = player.getCurrentTime() || 0, p = d ? t / d : 0;
-    fill.style.transform = `scaleX(${p})`;
+  const dur = () => (player?.getDuration && player.getDuration()) || 0;
+  const show = p => {
+    p = Math.min(1, Math.max(0, p));
+    fill.style.transform = `scaleX(${p})`; knob.style.left = `${p * 100}%`;
     ta.setAttribute('r', pack(p).toFixed(2)); tb.setAttribute('r', pack(1 - p).toFixed(2));
-    cur.textContent = mmss(t); if (d) dur.textContent = mmss(d);
+  };
+  const paint = () => {
+    if (!player?.getCurrentTime || drag) return;
+    const d = dur(), t = player.getCurrentTime() || 0;
+    show(d ? t / d : 0);
+    cur.textContent = mmss(t);
+    track.setAttribute('aria-valuemax', Math.floor(d)); track.setAttribute('aria-valuenow', Math.floor(t));
+    track.setAttribute('aria-valuetext', `${mmss(t)} de ${mmss(d)}`);
   };
   const setPlaying = on => {
     el.classList.toggle('is-playing', on);
+    el.classList.toggle('is-live', on);
+    el.classList.toggle('is-video', on);
     btn.setAttribute('aria-label', `${on ? 'Pausar' : 'Escuchar'} ${m.t}`);
     clearInterval(tick); if (on) tick = setInterval(paint, 250);
     paint();
   };
-  const fail = () => { loading = false; el.classList.remove('is-loading'); dur.textContent = 'No se pudo cargar. Prueba más tarde'; };
+  const say = t => { status.textContent = t; el.classList.toggle('has-status', !!t); };
+  const fail = () => { loading = false; el.classList.remove('is-loading', 'is-video'); say('No se pudo cargar la marcha. Prueba más tarde.'); };
 
   const start = async () => {
-    loading = true; el.classList.add('is-loading'); dur.textContent = 'Cargando…';
-    vid.hidden = false; el.classList.add('has-video');
+    loading = true; say('');
+    el.classList.add('is-loading', 'is-video', 'has-started');
+    track.tabIndex = 0;
     let YT; try { YT = await ytApi(); } catch (err) { return fail(); }
     player = new YT.Player($c('[data-cas-frame]'), {
       host: 'https://www.youtube-nocookie.com', videoId: m.yt, width: '100%', height: '100%',
-      playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1 },
+      playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, fs: 0, iv_load_policy: 3, disablekb: 1 },
       events: {
-        onReady: e => { e.target.playVideo(); setTimeout(() => { if (loading) { el.classList.remove('is-loading'); dur.textContent = 'Toca el vídeo para empezar'; } }, 2500); },
+        onReady: e => { e.target.playVideo(); setTimeout(() => { if (loading) { el.classList.remove('is-loading'); el.classList.add('is-live'); say('Toca el vídeo para empezar'); } }, 2500); },
         onStateChange: e => {
           const S = YT.PlayerState;
-          if (e.data === S.PLAYING) { loading = false; el.classList.remove('is-loading'); setPlaying(true); }
+          if (e.data === S.PLAYING) { loading = false; say(''); el.classList.remove('is-loading'); setPlaying(true); }
           else if (e.data === S.PAUSED || e.data === S.ENDED) setPlaying(false);
-          if (e.data === S.ENDED) { fill.style.transform = 'scaleX(1)'; }
+          if (e.data === S.ENDED) show(1);
         },
         // Vídeo borrado o que no deja insertarse: el de reserva
         onError: e => { if (!triedAlt && m.alt) { triedAlt = true; e.target.loadVideoById(m.alt); } else fail(); }
@@ -2420,10 +2432,39 @@ function wireCasete(root, m){
   const toggle = () => {
     if (!player) { if (!loading) start(); return; }
     if (!player.getPlayerState) return;
-    player.getPlayerState() === 1 ? player.pauseVideo() : player.playVideo();
+    // Sonando o cargando tras saltar a otro punto: pausa
+    const st = player.getPlayerState();
+    st === 1 || st === 3 ? player.pauseVideo() : player.playVideo();
   };
   btn.addEventListener('click', toggle);
-  $c('[data-cas-tape]').addEventListener('click', toggle);
+  // Tocar el casete (fuera de los mandos) también lo pone en marcha o lo para
+  $c('[data-cas-tape]').addEventListener('click', e => { if (!e.target.closest('.cas-ctrl')) toggle(); });
+
+  // Línea de tiempo: tocar o arrastrar para ir a otro punto de la marcha
+  const frac = e => { const r = track.getBoundingClientRect(); return (e.clientX - r.left) / r.width; };
+  track.addEventListener('pointerdown', e => {
+    if (!dur()) return;
+    drag = frac(e); track.setPointerCapture(e.pointerId); el.classList.add('is-seeking');
+    show(drag); cur.textContent = mmss(Math.min(1, Math.max(0, drag)) * dur());
+  });
+  track.addEventListener('pointermove', e => {
+    if (drag === null) return;
+    drag = frac(e); show(drag); cur.textContent = mmss(Math.min(1, Math.max(0, drag)) * dur());
+  });
+  const drop = () => {
+    if (drag === null) return;
+    const p = Math.min(1, Math.max(0, drag)); drag = null; el.classList.remove('is-seeking');
+    player.seekTo(p * dur(), true); paint();
+  };
+  track.addEventListener('pointerup', drop); track.addEventListener('pointercancel', drop);
+  track.addEventListener('keydown', e => {
+    const d = dur(); if (!d) return;
+    const t = player.getCurrentTime() || 0;
+    const to = { ArrowRight: t + 5, ArrowUp: t + 5, ArrowLeft: t - 5, ArrowDown: t - 5, Home: 0, End: d - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault(); player.seekTo(Math.min(d, Math.max(0, to)), true); setTimeout(paint, 60);
+  });
+
   return () => { clearInterval(tick); try { player?.destroy(); } catch (err) {} };
 }
 
