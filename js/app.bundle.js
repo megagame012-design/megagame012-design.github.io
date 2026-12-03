@@ -2326,8 +2326,25 @@ const svg = () => `<svg class="cas-svg" viewBox="0 0 1460 833" aria-hidden="true
 const q = m => encodeURIComponent(`${m.t} ${m.b}`);
 const amUrl = m => m.am ? `https://music.apple.com/es/song/${m.am}` : `https://music.apple.com/es/search?term=${q(m)}`;
 const spUrl = m => m.sp ? `https://open.spotify.com/track/${m.sp}` : `https://open.spotify.com/search/${q(m)}`;
-const AM_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 3.2 9.3 4.9a1 1 0 0 0-.8 1v9.6a3 3 0 1 0 1.8 2.7V9.8l6.9-1.4v5.1a3 3 0 1 0 1.8 2.7V4.2a1 1 0 0 0-1.5-1Z"/></svg>';
-const SP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.6 14.4a.8.8 0 0 1-1 .3c-2.8-1.7-6.3-2.1-10.4-1.1a.8.8 0 1 1-.4-1.5c4.5-1 8.4-.6 11.5 1.3.4.2.5.7.3 1Zm1.3-3a1 1 0 0 1-1.3.3c-3.2-2-8-2.5-11.8-1.4a1 1 0 0 1-.5-1.8c4.3-1.3 9.6-.7 13.3 1.6.4.2.6.9.3 1.3Zm.1-3.1C14.2 8 7.9 7.8 4.3 8.9a1.1 1.1 0 1 1-.6-2.1c4.2-1.3 11.1-1 15.4 1.5a1.1 1.1 0 1 1-1.1 1.9Z"/></svg>';
+const AM_ICON = '<img src="img/icono-apple-music.png" width="20" height="24" alt="" aria-hidden="true">';
+const SP_ICON = '<img src="img/icono-spotify.png" width="22" height="22" alt="" aria-hidden="true">';
+// En el móvil, la app; si no está instalada, la web en esa misma pestaña.
+// En el ordenador, la web en una ventana nueva (el enlace ya lleva target="_blank").
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ANDROID = /Android/.test(navigator.userAgent);
+const amApp = m => m.am ? `music://music.apple.com/es/song/${m.am}` : `music://music.apple.com/es/search?term=${q(m)}`;
+const spApp = m => m.sp ? `spotify:track:${m.sp}` : `spotify:search:${q(m)}`;
+const openApp = (app, web) => {
+  let gone = false;
+  const away = () => { if (document.hidden) gone = true; };
+  document.addEventListener('visibilitychange', away);
+  window.addEventListener('pagehide', away);
+  location.href = app;
+  setTimeout(() => {
+    document.removeEventListener('visibilitychange', away); window.removeEventListener('pagehide', away);
+    if (!gone && !document.hidden) location.href = web;   // la app no está: su web
+  }, 1600);
+};
 
 const dayTxt = () => { const d = parseISO(TODAY); return `${WEEKDAYS[d.getDay()]} ${d.getDate()} de ${MONTHS[d.getMonth()]}`; };
 
@@ -2339,7 +2356,7 @@ function casete(m){
       ${svg()}
       <div class="cas-screen" aria-hidden="true"><div class="cas-vid"><div data-cas-frame></div></div></div>
       <div class="cas-face">
-        <div class="cas-head" style="--i:0"><span class="cas-logo" role="img" aria-label="SS Ciudad Real"></span><span class="cas-kicker">Marcha del día</span><span class="cas-date">${esc(dayTxt())}</span></div>
+        <div class="cas-head" style="--i:0"><span class="cas-kicker">Marcha del día</span><span class="cas-date">${esc(dayTxt())}</span></div>
         <p class="cas-title${long}" style="--i:1">${esc(m.t)}</p>
         <p class="cas-by" style="--i:2">${esc(m.b)}</p>
       </div>
@@ -2356,8 +2373,8 @@ function casete(m){
     </div>
     <p class="cas-status" data-cas-status aria-live="polite"></p>
     <div class="cas-apps" role="group" aria-label="Escuchar en otras apps">
-      <a class="cas-app" href="${esc(amUrl(m))}" target="_blank" rel="noopener">${AM_ICON}<span>Apple Music</span></a>
-      <a class="cas-app" href="${esc(spUrl(m))}" target="_blank" rel="noopener">${SP_ICON}<span>Spotify</span></a>
+      <a class="cas-app" data-cas-app="am" href="${esc(amUrl(m))}" target="_blank" rel="noopener">${AM_ICON}<span>Apple Music</span></a>
+      <a class="cas-app" data-cas-app="sp" href="${esc(spUrl(m))}" target="_blank" rel="noopener">${SP_ICON}<span>Spotify</span></a>
     </div>
     <p class="cas-note">Suena desde YouTube, en el canal de la banda</p>
   </div>`;
@@ -2380,7 +2397,7 @@ function wireCasete(root, m){
   const btn = $c('[data-cas-play]'), track = $c('[data-cas-track]'), fill = $c('[data-cas-fill]'), knob = $c('[data-cas-knob]');
   const cur = $c('[data-cas-cur]'), status = $c('[data-cas-status]'), ta = $c('#cas-ta'), tb = $c('#cas-tb');
   if (prefs.motionOff) el.classList.add('no-motion');
-  let player = null, tick = 0, triedAlt = false, loading = false, drag = null;
+  let player = null, tick = 0, triedAlt = false, loading = false, drag = null, want = false;
 
   const dur = () => (player?.getDuration && player.getDuration()) || 0;
   const show = p => {
@@ -2408,7 +2425,7 @@ function wireCasete(root, m){
   const fail = () => { loading = false; el.classList.remove('is-loading', 'is-video'); say('No se pudo cargar la marcha. Prueba más tarde.'); };
 
   const start = async () => {
-    loading = true; say('');
+    loading = true; want = true; say('');
     el.classList.add('is-loading', 'is-video', 'has-started');
     track.tabIndex = 0;
     let YT; try { YT = await ytApi(); } catch (err) { return fail(); }
@@ -2419,8 +2436,8 @@ function wireCasete(root, m){
         onReady: e => { e.target.playVideo(); setTimeout(() => { if (loading) { el.classList.remove('is-loading'); el.classList.add('is-live'); say('Toca el vídeo para empezar'); } }, 2500); },
         onStateChange: e => {
           const S = YT.PlayerState;
-          if (e.data === S.PLAYING) { loading = false; say(''); el.classList.remove('is-loading'); setPlaying(true); }
-          else if (e.data === S.PAUSED || e.data === S.ENDED) setPlaying(false);
+          if (e.data === S.PLAYING) { loading = false; say(''); el.classList.remove('is-loading'); if (!want) { e.target.pauseVideo(); return; } setPlaying(true); }
+          else if (e.data === S.PAUSED || e.data === S.ENDED) { want = false; setPlaying(false); }
           if (e.data === S.ENDED) show(1);
         },
         // Vídeo borrado o que no deja insertarse: el de reserva
@@ -2432,11 +2449,18 @@ function wireCasete(root, m){
   const toggle = () => {
     if (!player) { if (!loading) start(); return; }
     if (!player.getPlayerState) return;
-    // Sonando o cargando tras saltar a otro punto: pausa
-    const st = player.getPlayerState();
-    st === 1 || st === 3 ? player.pauseVideo() : player.playVideo();
+    // Lo que pidió el usuario por última vez manda, aunque YouTube siga cargando tras un salto
+    want = !want;
+    if (want) { player.playVideo(); setPlaying(true); } else { player.pauseVideo(); setPlaying(false); }
   };
   btn.addEventListener('click', toggle);
+  // Accesos a las apps: en el móvil se abre la app (iOS: las dos por su esquema; Android:
+  // Spotify por su esquema y Apple Music por su enlace, que Android pasa a la app)
+  el.querySelectorAll('[data-cas-app]').forEach(a => a.addEventListener('click', e => {
+    const am = a.dataset.casApp === 'am';
+    if (IOS || (ANDROID && !am)) { e.preventDefault(); openApp(am ? amApp(m) : spApp(m), a.href); }
+    else if (ANDROID) { e.preventDefault(); location.href = a.href; }
+  }));
   // Tocar el casete (fuera de los mandos) también lo pone en marcha o lo para
   $c('[data-cas-tape]').addEventListener('click', e => { if (!e.target.closest('.cas-ctrl')) toggle(); });
 

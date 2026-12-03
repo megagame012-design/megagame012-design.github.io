@@ -47,7 +47,7 @@
   --cas-shell-a: #1E1C1A; --cas-shell-b: #131210; --cas-edge: rgba(255,255,255,.07); --cas-hi: rgba(255,255,255,.12); --cas-shade: rgba(0,0,0,.35);
   --cas-screw-a: #57524D; --cas-screw-b: #1E1C1A; --cas-slot: #0C0B0A;
   --cas-band: #6E1626; --cas-label: #EFE6D2; --cas-ink: #22190F; --cas-rule: #8A2434;
-  --cas-frame: #1B1816; --cas-frame-in: #0E0C0A; --cas-window: #130E0B;
+  --cas-frame: #1B1816; --cas-frame-in: #0E0C0A; --cas-window: #130E0B; --cas-screen: #070605;
   --cas-tape-a: #5E3C22; --cas-tape-b: #2C1A10; --cas-hub: #EAE0CC; --cas-hole: #0D0B09;
 }
 
