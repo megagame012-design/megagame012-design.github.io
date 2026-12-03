@@ -1418,6 +1418,7 @@ svg.inline{display:inline-block;vertical-align:-3px}
 /* ===== Casete de Hoy: la marcha del día (réplica de la referencia, 1460 × 833) ===== */
 .h-a-cas{margin:6px 0 30px}
 .cas{display:grid;grid-template-columns:minmax(0,1fr);max-width:560px}
+@media(min-width:1024px){.cas{max-width:760px}}
 .cas-tape-wrap{position:relative;container-type:inline-size;aspect-ratio:1460/833;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 20px 30px rgba(0,0,0,.55)) drop-shadow(0 3px 6px rgba(0,0,0,.4))}
 .cas-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cas-sh-a{stop-color:var(--cas-shell-a)}.cas-sh-b{stop-color:var(--cas-shell-b)}
@@ -1457,11 +1458,14 @@ svg.inline{display:inline-block;vertical-align:-3px}
 .cas-title.is-long{font-size:4.3cqw;top:24%}.cas-title.is-xlong{font-size:3.5cqw;top:24.8%}
 .cas-by{left:8.2%;right:8.2%;top:34.6%;font-weight:500;font-size:2.15cqw;letter-spacing:.01em;opacity:.82;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* La etiqueta entera se vuelve pantalla negra y el vídeo se funde en ella por los lados */
+/* La etiqueta entera se vuelve pantalla negra */
 .cas-screen{position:absolute;left:4.795%;top:11.165%;width:90.548%;height:65.666%;overflow:hidden;background:var(--cas-screen);clip-path:polygon(1.21% 0,98.79% 0,100% 2.93%,100% 97.07%,98.79% 100%,1.21% 100%,0 97.07%,0 2.93%);opacity:0;visibility:hidden;transition:opacity .5s ease .6s,visibility 0s linear 1.1s}
 .cas.is-video .cas-screen{opacity:1;visibility:visible;transition:opacity .5s ease .15s,visibility 0s}
 .cas-vid{position:absolute;top:0;left:50%;width:66.6cqw;height:100%;transform:translateX(-50%);opacity:0;transition:opacity .7s ease;
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent);mask-image:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent)}
+/* Vídeo de verdad: entero, sin recortar ni fundir, a toda la altura de la pantalla.
+   Foto fija con música: centrada y fundida en el negro por los lados */
+.cas:not(.is-still) .cas-vid{-webkit-mask-image:none;mask-image:none}
 .cas.is-live .cas-vid{opacity:1;transition:opacity 1.6s ease .35s}
 .cas-vid iframe{display:block;width:100%;height:100%;border:0}
 

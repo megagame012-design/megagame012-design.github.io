@@ -2427,6 +2427,7 @@ function wireCasete(root, m){
   const start = async () => {
     loading = true; want = true; say('');
     el.classList.add('is-loading', 'is-video', 'has-started');
+    el.classList.toggle('is-still', !!m.fy);   // foto fija: centrada; vídeo de verdad: a toda la pantalla
     track.tabIndex = 0;
     let YT; try { YT = await ytApi(); } catch (err) { return fail(); }
     player = new YT.Player($c('[data-cas-frame]'), {
@@ -2441,7 +2442,7 @@ function wireCasete(root, m){
           if (e.data === S.ENDED) show(1);
         },
         // Vídeo borrado o que no deja insertarse: el de reserva
-        onError: e => { if (!triedAlt && m.alt) { triedAlt = true; e.target.loadVideoById(m.alt); } else fail(); }
+        onError: e => { if (!triedAlt && m.alt) { triedAlt = true; el.classList.toggle('is-still', !!m.fa); e.target.loadVideoById(m.alt); } else fail(); }
       }
     });
   };
