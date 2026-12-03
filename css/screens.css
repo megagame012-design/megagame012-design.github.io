@@ -1469,13 +1469,18 @@ svg.inline{display:inline-block;vertical-align:-3px}
 .cas-bar{height:4px;border-radius:2px;background:var(--label-4);overflow:hidden}
 .cas-bar span{display:block;height:100%;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform 250ms linear}
 .cas-times{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:var(--t-caption);color:var(--label-2)}
+.cas-apps{display:flex;gap:10px;margin-top:14px}
+.cas-app{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;background:var(--cell-2);box-shadow:inset 0 0 0 1px var(--sep);color:var(--label);font-size:var(--t-footnote,14px);font-weight:600;text-decoration:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform 120ms var(--ease-out),background 120ms}
+.cas-app svg{width:18px;height:18px;flex:none;fill:currentColor;color:var(--label-2)}
+.cas-app:active{transform:scale(.97);background:var(--cell-press)}
+@media(hover:hover) and (pointer:fine){.cas-app:hover{background:var(--cell-3)}}
 .cas-video{margin-top:16px;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--cas-window)}
 .cas-video[hidden]{display:none}
 .cas-video iframe{display:block;width:100%;height:100%;border:0}
 .cas-note{display:none;margin-top:10px;font-size:var(--t-caption);color:var(--label-3)}
 .cas.has-video .cas-note{display:block}
 @media(min-width:1024px){
-  .cas.has-video{max-width:none;grid-template-columns:minmax(0,480px) minmax(0,1fr);grid-template-areas:"tape video" "deck video" "note video";column-gap:40px;align-items:start}
-  .cas.has-video .cas-tape-wrap{grid-area:tape}.cas.has-video .cas-deck{grid-area:deck}.cas.has-video .cas-note{grid-area:note}
+  .cas.has-video{max-width:none;grid-template-columns:minmax(0,480px) minmax(0,1fr);grid-template-areas:"tape video" "deck video" "apps video" "note video";column-gap:40px;align-items:start}
+  .cas.has-video .cas-tape-wrap{grid-area:tape}.cas.has-video .cas-deck{grid-area:deck}.cas.has-video .cas-apps{grid-area:apps}.cas.has-video .cas-note{grid-area:note}
   .cas.has-video .cas-video{grid-area:video;margin-top:0}
 }

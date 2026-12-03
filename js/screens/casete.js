@@ -60,6 +60,13 @@ const svg = () => `<svg class="cas-svg" viewBox="0 0 1460 833" aria-hidden="true
   <rect x="566" y="714" width="40" height="40" rx="7" class="cas-pin"/><rect x="842" y="714" width="40" height="40" rx="7" class="cas-pin"/>
 </svg>`;
 
+// Accesos directos: la misma grabación en Apple Music y Spotify; si no está, búsqueda en la app
+const q = m => encodeURIComponent(`${m.t} ${m.b}`);
+const amUrl = m => m.am ? `https://music.apple.com/es/song/${m.am}` : `https://music.apple.com/es/search?term=${q(m)}`;
+const spUrl = m => m.sp ? `https://open.spotify.com/track/${m.sp}` : `https://open.spotify.com/search/${q(m)}`;
+const AM_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 3.2 9.3 4.9a1 1 0 0 0-.8 1v9.6a3 3 0 1 0 1.8 2.7V9.8l6.9-1.4v5.1a3 3 0 1 0 1.8 2.7V4.2a1 1 0 0 0-1.5-1Z"/></svg>';
+const SP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.6 14.4a.8.8 0 0 1-1 .3c-2.8-1.7-6.3-2.1-10.4-1.1a.8.8 0 1 1-.4-1.5c4.5-1 8.4-.6 11.5 1.3.4.2.5.7.3 1Zm1.3-3a1 1 0 0 1-1.3.3c-3.2-2-8-2.5-11.8-1.4a1 1 0 0 1-.5-1.8c4.3-1.3 9.6-.7 13.3 1.6.4.2.6.9.3 1.3Zm.1-3.1C14.2 8 7.9 7.8 4.3 8.9a1.1 1.1 0 1 1-.6-2.1c4.2-1.3 11.1-1 15.4 1.5a1.1 1.1 0 1 1-1.1 1.9Z"/></svg>';
+
 const dayTxt = () => { const d = parseISO(TODAY); return `${WEEKDAYS[d.getDay()]} ${d.getDate()} de ${MONTHS[d.getMonth()]}`; };
 
 export function casete(m){
@@ -84,6 +91,10 @@ export function casete(m){
         <div class="cas-bar"><span data-cas-fill></span></div>
         <div class="cas-times tnum"><span data-cas-cur>0:00</span><span data-cas-dur>Pulsa para escuchar</span></div>
       </div>
+    </div>
+    <div class="cas-apps" role="group" aria-label="Escuchar en otras apps">
+      <a class="cas-app" href="${esc(amUrl(m))}" target="_blank" rel="noopener">${AM_ICON}<span>Apple Music</span></a>
+      <a class="cas-app" href="${esc(spUrl(m))}" target="_blank" rel="noopener">${SP_ICON}<span>Spotify</span></a>
     </div>
     <div class="cas-video" data-cas-video hidden><div data-cas-frame></div></div>
     <p class="cas-note">Suena desde YouTube, en el canal de la banda</p>
