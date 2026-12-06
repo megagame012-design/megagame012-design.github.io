@@ -3172,10 +3172,12 @@ register('/fototeca/cambios/([^/]+)', 'fototeca', id => {
 });
 
 /* ---------- /fototeca/cambios/<tiempo>/<imagen>: galería de un cambio, con su texto ---------- */
-const galGrid = c => { const n = c.photos.length;
-  return `<div class="cb-gal">${c.photos.map((p, k) => {
-    const wide = k === 0 || (k === n - 1 && (n - 1) % 2 === 1);
-    return `<button type="button" class="cb-gal-ph ph${wide ? ' is-wide' : ''}" data-cb="${c.id}" data-k="${k}" aria-label="Foto ${k + 1} de ${n}">${img(p.url, wide ? 1200 : 700, { pos:'50% 22%' })}</button>`;
+const galGrid = c => { const n = c.photos.length, g = c.grande > 0 && c.grande < n ? c.grande : 0;
+  /* «grande» abre la galería a todo el ancho; luego el resto de dos en dos (la última, sola, también a lo ancho) */
+  const orden = [c.photos[g], ...c.photos.filter((_, k) => k !== g)];
+  return `<div class="cb-gal">${orden.map((p, i) => {
+    const wide = i === 0 || (i === n - 1 && (n - 1) % 2 === 1);
+    return `<button type="button" class="cb-gal-ph ph${wide ? ' is-wide' : ''}" data-cb="${c.id}" data-k="${p.k}" aria-label="Foto ${i + 1} de ${n}">${img(p.url, wide ? 1200 : 700, { pos:'50% 22%' })}</button>`;
   }).join('')}</div>`; };
 const parrafos = txt => String(txt || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
 
@@ -3205,6 +3207,7 @@ register('/fototeca/cambios/([^/]+)/([^/]+)', 'fototeca', (tid, gid) => {
         <span><small>Fotografías</small><b class="tnum">${c.photos.length}</b></span>
         ${sede ? `<span><small>Sede</small><b>${esc(sede)}</b></span>` : ''}
       </div>
+      ${c.cita ? `<blockquote class="cb-gal-cita">«${esc(c.cita)}»</blockquote>` : ''}
       ${txt.length ? `<div class="cb-gal-txt">${txt.map(p => `<p>${esc(p)}</p>`).join('')}</div>` : ''}
     </section>
 
