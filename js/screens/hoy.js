@@ -2,7 +2,7 @@
    Hoy: portada tranquila, entre lo profesional y lo cofrade.
    Cuenta atrás, lo próximo, agenda breve, ensayos y noticias.
    ===================================================================== */
-import { icon, esc, $, $$, img, cld, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, nextSS, addDays, JF, titleCase, fmtShort, fmtLong, fmtNewsDate, plural, timeOf, evDates, nextEvent, eventsOn, typeOf, hermById, hermsFor, salida, procDateFor, richText, share, HERMS, SS_DAYS, easter } from '../util.js';
+import { icon, esc, $, $$, img, cld, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, nextSS, addDays, JF, titleCase, fmtShort, fmtLong, fmtNewsDate, plural, timeOf, evDates, nextEvent, eventsOn, typeOf, typeName, hermById, hermsFor, salida, procDateFor, richText, share, HERMS, SS_DAYS, easter } from '../util.js';
 import { screen, register, navigate } from '../router.js';
 import { prefs } from '../settings.js';
 import { toast } from '../ui.js';
@@ -104,7 +104,7 @@ const shead = (over, title, link = '') => `<header class="h-sec-head"><div><p cl
 function featuredEvent(e, d){
   return `<button type="button" class="h-feature" data-card="ev-${e.id}-${d}" aria-label="${esc(e.title)}">
     <span class="h-feature-media ph">${img(evPhoto(e), 1000, { ws:[640, 1000], sizes:'(min-width:1000px) 50vw, 92vw', pos: LO_PROXIMO_PHOTO[e.id] ? '50% 28%' : (e.imagePos || '50% 25%') })}</span>
-    <span class="h-feature-text"><span class="h-feature-over">${esc(typeOf(e.type).one)}${e.hermandad ? ` · ${esc(String(e.hermandad).replace(/^(Real |Muy |Ilustre |Antigua |Venerable |Pontificia )*(Hermandad|Cofradía)( y Cofradía)?( de)? /, '').replace(/,.*$/, ''))}` : ''}</span><span class="h-feature-title">${esc(e.title)}</span>
+    <span class="h-feature-text"><span class="h-feature-over">${esc(typeName(e.type, e))}${e.hermandad ? ` · ${esc(String(e.hermandad).replace(/^(Real |Muy |Ilustre |Antigua |Venerable |Pontificia )*(Hermandad|Cofradía)( y Cofradía)?( de)? /, '').replace(/,.*$/, ''))}` : ''}</span><span class="h-feature-title">${esc(e.title)}</span>
       <span class="h-feature-meta">${esc(daysTxt(e, d))}${timeOf(e) ? ` · ${timeOf(e)} h` : ''}${e.location ? `<br>${esc(e.location)}` : ''}</span></span></button>`;
 }
 /* Próximos días: agenda con foto, en orden de fecha (festividades incluidas) */
@@ -180,6 +180,9 @@ register('/hoy', 'hoy', () => {
   const xmas = md >= '12-01' || md <= '01-06';
   const toXmas = Math.round((parseISO(navY + '-12-25') - parseISO(TODAY)) / 864e5);
   const season = !xmas ? '' : toXmas > 0 ? 'Tiempo de Adviento' : 'Feliz Navidad';
+  // Fondo vivo de la portada: luces que se mueven despacio, con el color del tiempo litúrgico
+  const pas = easter(+TODAY.slice(0, 4)), ceni = toISO(addDays(pas, -46)), ramos = toISO(addDays(pas, -7)), pasc = toISO(pas), pente = toISO(addDays(pas, 49));
+  const amb = xmas ? (toXmas > 0 ? 'adviento' : 'navidad') : TODAY >= ceni && TODAY < ramos ? 'cuaresma' : TODAY >= ramos && TODAY < pasc ? 'pasion' : TODAY >= pasc && TODAY <= pente ? 'pascua' : 'ordinario';
   // Casete: la marcha del día (data/marchas.js)
   const marcha = marchaHoy();
   const content = `
@@ -199,6 +202,8 @@ register('/hoy', 'hoy', () => {
         </div>
       </div>
     </header>
+    <div class="h-body amb-${amb}">
+    <div class="h-amb" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="h-page">
       ${memorial}
       <div class="h-cols">
@@ -221,7 +226,8 @@ register('/hoy', 'hoy', () => {
       <div class="tb-head"><div><p class="h-over">Hermandades</p><h2 class="h-title" id="jj-t">Jornada a jornada</h2></div><button type="button" class="h-link" data-go="/hermandades">Ver todas</button></div>
       <div class="cband cband-today" role="group" aria-label="Fotos de las hermandades. Toca una para abrir su ficha"></div>
     </section>
-    <p class="home-foot">Fiesta de Interés Turístico Nacional<br>Fotografías de hermandades: Laura Arroyo · Objetivo Cofrade</p>`;
+    <p class="home-foot">Fiesta de Interés Turístico Nacional<br>Fotografías de hermandades: Laura Arroyo · Objetivo Cofrade</p>
+    </div>`;
 
   const timers = [];
   return screen({ title:'Hoy', navTitle:'SS Ciudad Real', large:false, clearNav:true, right: profileBtn(), content, setup: s => {

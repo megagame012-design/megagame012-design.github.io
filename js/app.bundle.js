@@ -15,7 +15,7 @@ const DEFAULTS = {
   reduceMotion: false,
   hermandad: null,          // "jornada|indice"
   pinned: [],               // fotos fijadas (url)
-  reminders: { procesion:false, traslado:false, culto:false, besamanos:false, concierto:false, mia:false },
+  reminders: { procesion:false, traslado:false, culto:false, besamanos:false, concierto:false, acto:false, mia:false },
   offlinePhotos: false,
   collections: ['fijadas','hermandades','jornadas'],
   onboarded: false
@@ -300,6 +300,8 @@ const SS_DAYS = [];
 
 /* ---------- Agenda ---------- */
 const typeOf = id => TYPES.find(t => t.id === id) || TYPES[0];
+/* Nombre del tipo en un acto: «typeOne» lo cambia solo para ese acto (p. ej. «Acto» en un pregón) */
+const typeName = (t, e) => e && e.typeOne && t === e.type ? e.typeOne : typeOf(t).one;
 const TYPE_ORDER = TYPES.map(t => t.id);
 const evDates = e => e.dates || [e.date];
 const evTypesOn = (e, iso) => [...new Set([e.type, ...((e.secondaryTypes && e.secondaryTypes[iso]) || [])])];
@@ -428,7 +430,7 @@ async function share(title, url, toast){
 }
 const currentPathURL = () => location.protocol === 'file:' ? (location.hash.replace(/^#/, '') || '/') : location.pathname;
 
-Object.assign(__exports, { icon, $, $$, esc, h, store, cld, srcset, img, markLoaded, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, titleCase, slug, fmtLong, fmtDay, fmtShort, fmtNewsDate, isMissing, plural, TODAY, easter, nextSS, addDays, JF, SS_DAYS, typeOf, TYPE_ORDER, evDates, evTypesOn, timeOf, ALL_DATES, evById, eventsOn, nextEvent, HERMS, hermById, jornadaBySlug, HERM_UNIQUE, salida, entrada, jornadasFor, hermsFor, procDateFor, PHOTOS, richText, timelineRows, icsFor, downloadICS, directionsURL, share });
+Object.assign(__exports, { icon, $, $$, esc, h, store, cld, srcset, img, markLoaded, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, titleCase, slug, fmtLong, fmtDay, fmtShort, fmtNewsDate, isMissing, plural, TODAY, easter, nextSS, addDays, JF, SS_DAYS, typeOf, typeName, TYPE_ORDER, evDates, evTypesOn, timeOf, ALL_DATES, evById, eventsOn, nextEvent, HERMS, hermById, jornadaBySlug, HERM_UNIQUE, salida, entrada, jornadasFor, hermsFor, procDateFor, PHOTOS, richText, timelineRows, icsFor, downloadICS, directionsURL, share });
 });
 __def("js/ui.js", function(__exports){
 /* =====================================================================
@@ -965,7 +967,7 @@ const { prefs } = __req("js/settings.js");
 
 const root = document.documentElement;
 const reduce = () => prefs.motionOff;
-const REVEAL = '.h-card,.album-card,.news-card,.news-feature,.ag-card,.tcard,.h-feature,.hf-sec,.hf-tit,.ifc,.ev-about,.lib-card,.section';
+const REVEAL = '.h-card,.album-card,.news-card,.news-feature,.ag-card,.tcard,.h-feature,.hf-sec,.hf-tit,.ifc,.ev-about,.lib-card,.section,.np-rev';
 
 function startMotion(){
   // 1 · Apertura: solo la primera vez en cada visita y solo si se abre en Hoy
@@ -1504,12 +1506,12 @@ function openViewer(items, index = 0, sourceEl = null){
     const al = it.album;
     im.alt = al ? `${al.titulo}, ${al.fecha}` : it.herm ? `Foto de ${it.herm.name}` : 'Foto';
     $('.vw-title b', layer).textContent = al ? al.titulo : it.herm ? it.herm.name : 'Foto';
-    $('.vw-title span', layer).textContent = al ? new Date(al.fecha + 'T12:00').toLocaleDateString('es-ES', { day:'numeric', month:'long', year:'numeric' }) : it.herm ? titleCase(it.herm.j) : `${i + 1} de ${items.length}`;
+    $('.vw-title span', layer).textContent = al ? al.sub || new Date(al.fecha + 'T12:00').toLocaleDateString('es-ES', { day:'numeric', month:'long', year:'numeric' }) : it.herm ? titleCase(it.herm.j) : `${i + 1} de ${items.length}`;
     $$('.vw-th', strip).forEach((t, n) => t.classList.toggle('on', n === i));
     const cur = $(`.vw-th[data-k="${i}"]`, strip); if (cur) cur.scrollIntoView({ inline:'center', block:'nearest', behavior: anim ? 'smooth' : 'auto' });
     $('[data-vw=pin]', layer).classList.toggle('is-on', prefs.pinned.includes(it.url));
     $('.vw-info-body', layer).innerHTML = al ? `<h2 class="t-title2">${esc(al.titulo)}</h2><p class="c2 t-subhead">${esc(al.herm ? al.herm.name : al.hermandad || '')}</p>
-      <dl class="vw-meta"><div><dt>Fecha</dt><dd>${esc(new Date(al.fecha + 'T12:00').toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long', year:'numeric' }))}</dd></div><div><dt>Tipo</dt><dd>${esc(al.tipo ? al.tipo.charAt(0).toUpperCase() + al.tipo.slice(1) : 'Culto')}</dd></div>${al.lugar ? `<div><dt>Lugar</dt><dd>${esc(al.lugar)}</dd></div>` : ''}<div><dt>Fotografía</dt><dd>SS Ciudad Real</dd></div></dl>
+      <dl class="vw-meta"><div><dt>Fecha</dt><dd>${esc(new Date(al.fecha + 'T12:00').toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long', year:'numeric' }))}</dd></div><div><dt>Tipo</dt><dd>${esc(al.tipo ? al.tipo.charAt(0).toUpperCase() + al.tipo.slice(1) : 'Culto')}</dd></div>${al.lugar ? `<div><dt>Lugar</dt><dd>${esc(al.lugar)}</dd></div>` : ''}${al.foto === '' ? '' : `<div><dt>Fotografía</dt><dd>${esc(al.foto || 'SS Ciudad Real')}</dd></div>`}</dl>
       ${al.herm ? `<button type="button" class="btn btn-tinted btn-wide" data-go="/hermandades/${al.herm.id}">${icon('hermandades', 20)} Ver la hermandad</button>` : ''}` : `<h2 class="t-title3">${esc(it.herm ? it.herm.name : 'Foto')}</h2>
       ${it.herm ? `<p class="c2 t-subhead">${esc(it.herm.h.titulares || '')}</p>` : ''}
       <dl class="vw-meta">${it.herm ? `<div><dt>Jornada</dt><dd>${esc(titleCase(it.herm.j))}</dd></div><div><dt>Sede</dt><dd>${esc(it.herm.h.sede || '—')}</dd></div>` : ''}
@@ -1567,7 +1569,7 @@ function openViewer(items, index = 0, sourceEl = null){
     if (b.dataset.k !== undefined) { setPhoto(+b.dataset.k, { anim:true }); return; }
     const a = b.dataset.vw;
     if (a === 'close') close();
-    if (a === 'share') { const it = items[i]; share(it.album ? it.album.titulo : it.herm ? it.herm.name : 'Foto', it.album ? `${location.origin}/fototeca/album/${it.album.id}` : it.herm ? `${location.origin}/hermandades/${it.herm.id}` : it.url, toast); }
+    if (a === 'share') { const it = items[i]; share(it.album ? it.album.titulo : it.herm ? it.herm.name : 'Foto', it.album ? `${location.origin}${it.album.link || `/fototeca/album/${it.album.id}`}` : it.herm ? `${location.origin}/hermandades/${it.herm.id}` : it.url, toast); }
     if (a === 'pin') { const u = items[i].url, on = prefs.pinned.includes(u); setPref('pinned', on ? prefs.pinned.filter(x => x !== u) : [u, ...prefs.pinned]); b.classList.toggle('is-on', !on); toast(on ? 'Quitada de Fijadas' : 'Añadida a Fijadas', 'star'); }
   });
   layer.addEventListener('keydown', e => {
@@ -1627,7 +1629,7 @@ Object.assign(__exports, { openViewer });
 });
 __def("js/screens/evento.js", function(__exports){
 /* Ficha de un acto, en hoja modal (se usa desde Agenda y Hoy) */
-const { icon, esc, cap, $, img, cld, typeOf, evTypesOn, evDates, timeOf, fmtLong, fmtShort, parseISO, MONTHS, hermsFor, salida, HERMS, slug, titleCase, downloadICS, directionsURL, share, evById, markLoaded } = __req("js/util.js");
+const { icon, esc, cap, $, img, cld, typeOf, typeName, evTypesOn, evDates, timeOf, fmtLong, fmtShort, parseISO, MONTHS, hermsFor, salida, HERMS, slug, titleCase, downloadICS, directionsURL, share, evById, markLoaded } = __req("js/util.js");
 const { openSheet, toast } = __req("js/ui.js");
 const { openViewer } = __req("js/screens/visor.js");
 
@@ -1650,12 +1652,13 @@ function eventView(id, iso, { hero = true } = {}){
   const firstOut = herms.map(x => salida(x.h)).filter(Boolean).sort()[0];
   const time = timeOf(e) ? `${timeOf(e)} h${e.end ? ' – ' + e.end + ' h' : ''}` : (firstOut ? `Primera salida a las ${firstOut} h` : (e.timeTxt || 'Todo el día'));
   const hx = hermOf(e);
+  const news = typeof NOTICIAS !== 'undefined' ? NOTICIAS.filter(m => (m.eventos || []).includes(e.id)) : [];   // noticias que enlazan este acto
   const url = `${location.origin}/agenda/${day}/${e.id}`;
   const gallery = e.gallery && e.gallery.length ? (e.link ? [...e.gallery] : [e.image, ...e.gallery]) : [];
   const d0 = parseISO(day), ds = evDates(e);
   const n = Math.round((d0 - new Date(new Date().setHours(0, 0, 0, 0))) / 864e5);
   const when = e.tbd ? 'Por confirmar' : n < 0 ? 'Celebrado' : n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : `En ${n} días`;
-  const typeLine = `<p class="ev-type">${types.map(t => `${tdot(t)}<span>${typeOf(t).one}</span>`).join('<span class="sep">·</span>')}</p>`;
+  const typeLine = `<p class="ev-type">${types.map(t => `${tdot(t)}<span>${typeName(t, e)}</span>`).join('<span class="sep">·</span>')}</p>`;
   // Hermandad de gloria (Carmen, Virgen de la Cabeza…): enlaza a su ficha
   const gl = e.gloria && typeof GLORIA !== 'undefined' ? GLORIA.find(g => g.id === e.gloria) : null;
   // Hermandades que celebran el acto (p. ej. Cristo Rey): de penitencia por nombre o de gloria por id
@@ -1681,6 +1684,7 @@ function eventView(id, iso, { hero = true } = {}){
       ${e.link ? `<a class="ev-act ev-act-main" href="${esc(e.link.url)}" target="_blank" rel="noopener">${icon('external', 22)}<span>${esc(e.link.label.replace('Comprar entradas', 'Entradas'))}</span></a>` : ''}
     </div>
     ${e.fullDesc || e.desc ? `<section class="ev-about"><h2 class="ev-h2">Sobre el acto</h2><div class="ev-desc selectable">${(e.fullDesc || esc(e.desc)).split(/\n{2,}/).map(p => `<p>${p.replace(/<\/b>\s*\n/g, '</b>').replace(/\n/g, '<br>')}</p>`).join('')}</div></section>` : ''}
+    ${news.length ? `<section class="section"><h2 class="ev-h2">En las noticias</h2><div class="group">${news.map(m => `<button type="button" class="cell tall" data-go="/noticias/${m.id}"><span class="ph cell-thumb">${img(m.coverImage, 120, { cls:'cell-thumb', pos:m.coverPos || '' })}</span><span class="cell-body"><span class="cell-row-wrap"><span style="flex:1;min-width:0"><span class="cell-title">${esc(m.title)}</span></span>${icon('chevR', 18, 'cell-chev')}</span></span></button>`).join('')}</div></section>` : ''}
     ${celeb.length ? `<section class="section"><h2 class="ev-h2">Celebran la festividad</h2><div class="group">${celeb.map(c => `<button type="button" class="cell tall" data-go="${c.go}"><span class="ph cell-thumb">${c.pic ? img(c.pic, 120, { cls:'cell-thumb', pos:'50% 30%' }) : ''}</span><span class="cell-body"><span class="cell-row-wrap"><span style="flex:1;min-width:0"><span class="cell-title">${esc(c.name)}</span>${c.sub ? `<span class="cell-sub" style="display:block">${esc(c.sub)}</span>` : ''}</span>${icon('chevR', 18, 'cell-chev')}</span></span></button>`).join('')}</div></section>` : ''}
     ${gallery.length ? `<section class="ev-about"><h2 class="ev-h2">Imágenes</h2><div class="ev-gallery">${gallery.map((g, k) => `<button type="button" class="pg-item ph" data-evph="${k}" aria-label="Imagen ${k + 1}">${img(g, 600)}</button>`).join('')}</div></section>` : ''}
     ${herms.length ? `<section class="section"><h2 class="ev-h2">Hermandades en la calle</h2><div class="group">${herms.map(x => { const s = salida(x.h); return `<button type="button" class="cell tall" data-go="/hermandades/${x.id}"><span class="ph cell-thumb">${img(x.h.image, 120, { cls:'cell-thumb' })}</span><span class="cell-body"><span class="cell-row-wrap"><span style="flex:1;min-width:0"><span class="cell-title">${esc(x.name)}</span><span class="cell-sub" style="display:block">${esc(x.h.sede || titleCase(x.j))}</span></span>${s ? `<span class="cell-value tnum">${s}</span>` : ''}${icon('chevR', 18, 'cell-chev')}</span></span></button>`; }).join('')}</div><p class="section-foot">Horas de salida de 2026, orientativas hasta que se publique la guía de 2027.</p></section>` : ''}
@@ -2500,7 +2504,7 @@ __def("js/screens/hoy.js", function(__exports){
    Hoy: portada tranquila, entre lo profesional y lo cofrade.
    Cuenta atrás, lo próximo, agenda breve, ensayos y noticias.
    ===================================================================== */
-const { icon, esc, $, $$, img, cld, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, nextSS, addDays, JF, titleCase, fmtShort, fmtLong, fmtNewsDate, plural, timeOf, evDates, nextEvent, eventsOn, typeOf, hermById, hermsFor, salida, procDateFor, richText, share, HERMS, SS_DAYS, easter } = __req("js/util.js");
+const { icon, esc, $, $$, img, cld, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, nextSS, addDays, JF, titleCase, fmtShort, fmtLong, fmtNewsDate, plural, timeOf, evDates, nextEvent, eventsOn, typeOf, typeName, hermById, hermsFor, salida, procDateFor, richText, share, HERMS, SS_DAYS, easter } = __req("js/util.js");
 const { screen, register, navigate } = __req("js/router.js");
 const { prefs } = __req("js/settings.js");
 const { toast } = __req("js/ui.js");
@@ -2602,7 +2606,7 @@ const shead = (over, title, link = '') => `<header class="h-sec-head"><div><p cl
 function featuredEvent(e, d){
   return `<button type="button" class="h-feature" data-card="ev-${e.id}-${d}" aria-label="${esc(e.title)}">
     <span class="h-feature-media ph">${img(evPhoto(e), 1000, { ws:[640, 1000], sizes:'(min-width:1000px) 50vw, 92vw', pos: LO_PROXIMO_PHOTO[e.id] ? '50% 28%' : (e.imagePos || '50% 25%') })}</span>
-    <span class="h-feature-text"><span class="h-feature-over">${esc(typeOf(e.type).one)}${e.hermandad ? ` · ${esc(String(e.hermandad).replace(/^(Real |Muy |Ilustre |Antigua |Venerable |Pontificia )*(Hermandad|Cofradía)( y Cofradía)?( de)? /, '').replace(/,.*$/, ''))}` : ''}</span><span class="h-feature-title">${esc(e.title)}</span>
+    <span class="h-feature-text"><span class="h-feature-over">${esc(typeName(e.type, e))}${e.hermandad ? ` · ${esc(String(e.hermandad).replace(/^(Real |Muy |Ilustre |Antigua |Venerable |Pontificia )*(Hermandad|Cofradía)( y Cofradía)?( de)? /, '').replace(/,.*$/, ''))}` : ''}</span><span class="h-feature-title">${esc(e.title)}</span>
       <span class="h-feature-meta">${esc(daysTxt(e, d))}${timeOf(e) ? ` · ${timeOf(e)} h` : ''}${e.location ? `<br>${esc(e.location)}` : ''}</span></span></button>`;
 }
 /* Próximos días: agenda con foto, en orden de fecha (festividades incluidas) */
@@ -2678,6 +2682,9 @@ register('/hoy', 'hoy', () => {
   const xmas = md >= '12-01' || md <= '01-06';
   const toXmas = Math.round((parseISO(navY + '-12-25') - parseISO(TODAY)) / 864e5);
   const season = !xmas ? '' : toXmas > 0 ? 'Tiempo de Adviento' : 'Feliz Navidad';
+  // Fondo vivo de la portada: luces que se mueven despacio, con el color del tiempo litúrgico
+  const pas = easter(+TODAY.slice(0, 4)), ceni = toISO(addDays(pas, -46)), ramos = toISO(addDays(pas, -7)), pasc = toISO(pas), pente = toISO(addDays(pas, 49));
+  const amb = xmas ? (toXmas > 0 ? 'adviento' : 'navidad') : TODAY >= ceni && TODAY < ramos ? 'cuaresma' : TODAY >= ramos && TODAY < pasc ? 'pasion' : TODAY >= pasc && TODAY <= pente ? 'pascua' : 'ordinario';
   // Casete: la marcha del día (data/marchas.js)
   const marcha = marchaHoy();
   const content = `
@@ -2697,6 +2704,8 @@ register('/hoy', 'hoy', () => {
         </div>
       </div>
     </header>
+    <div class="h-body amb-${amb}">
+    <div class="h-amb" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="h-page">
       ${memorial}
       <div class="h-cols">
@@ -2719,7 +2728,8 @@ register('/hoy', 'hoy', () => {
       <div class="tb-head"><div><p class="h-over">Hermandades</p><h2 class="h-title" id="jj-t">Jornada a jornada</h2></div><button type="button" class="h-link" data-go="/hermandades">Ver todas</button></div>
       <div class="cband cband-today" role="group" aria-label="Fotos de las hermandades. Toca una para abrir su ficha"></div>
     </section>
-    <p class="home-foot">Fiesta de Interés Turístico Nacional<br>Fotografías de hermandades: Laura Arroyo · Objetivo Cofrade</p>`;
+    <p class="home-foot">Fiesta de Interés Turístico Nacional<br>Fotografías de hermandades: Laura Arroyo · Objetivo Cofrade</p>
+    </div>`;
 
   const timers = [];
   return screen({ title:'Hoy', navTitle:'SS Ciudad Real', large:false, clearNav:true, right: profileBtn(), content, setup: s => {
@@ -2769,7 +2779,7 @@ __def("js/screens/agenda.js", function(__exports){
    Pellizcar para alejar, deslizar para cambiar de mes.
    ===================================================================== */
 const { swap } = __req("js/motion.js");
-const { icon, esc, $, $$, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, typeOf, TYPE_ORDER, eventsOn, ALL_DATES, evTypesOn, timeOf, fmtLong, fmtDay, plural, hermsFor, evDates, img, nextSS } = __req("js/util.js");
+const { icon, esc, $, $$, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, typeOf, typeName, TYPE_ORDER, eventsOn, ALL_DATES, evTypesOn, timeOf, fmtLong, fmtDay, plural, hermsFor, evDates, img, nextSS } = __req("js/util.js");
 const { screen, register, navigate, topScreen } = __req("js/router.js");
 const { prefs } = __req("js/settings.js");
 const { openSheet, toast, longPress } = __req("js/ui.js");
@@ -2878,7 +2888,7 @@ function monthCards(month){
         <span class="agc-stamp">${e.tbd ? `<i>Fechas</i><b>${cap(MONTHS[dt.getMonth()].slice(0, 3))}</b><em>${dt.getFullYear()}</em>` : `<i>${WEEKDAYS_S[dt.getDay()]}</i><b class="tnum">${ds.length > 1 ? `${dt.getDate()}–${parseISO(last).getDate()}` : dt.getDate()}</b><em>${MONTHS[dt.getMonth()].slice(0, 3)}</em>`}</span>
         <span class="agc-when${past ? ' is-past' : ''}">${when}</span></span>
       <span class="agc-body">
-        <span class="agc-type">${tdot(t)}<span>${typeOf(t).one}</span>${herm ? `<span class="agc-herm">· ${esc(herm)}</span>` : ''}</span>
+        <span class="agc-type">${tdot(t)}<span>${typeName(t, e)}</span>${herm ? `<span class="agc-herm">· ${esc(herm)}</span>` : ''}</span>
         <span class="agc-title">${esc(e.title)}</span>
         <span class="agc-meta">${timeOf(e) ? `<span>${icon('clock', 15)}${timeOf(e)} h</span>` : ''}${e.location ? `<span>${icon('pin', 15)}${esc(e.location)}</span>` : ''}</span>
         ${ds.length > 1 ? `<span class="agc-days">${ds.map(x => `<span class="${x < TODAY ? 'done' : ''}"><i>${WEEKDAYS_S[parseISO(x).getDay()]}</i><b class="tnum">${parseISO(x).getDate()}</b></span>`).join('')}</span>` : ''}
@@ -2896,7 +2906,7 @@ function evRow(e, iso){
   if (e.type === 'procesion' && !e.keep) { const n = hermsFor(e).length; sub = n ? `${plural(n, 'hermandad', 'hermandades')} en la calle` : 'Jornada procesional'; }
   return `<button type="button" class="ev-row" data-ev="${e.id}" data-iso="${iso}" style="--c:${typeOf(types[0]).color}">
     <span class="ev-bar"></span><span class="ev-time tnum">${t ? t : 'Todo<br>el día'}</span>
-    <span class="ev-main"><span class="ev-title">${esc(e.title)}</span><span class="ev-sub">${types.map(tt => `${tdot(tt)}${typeOf(tt).one}`).join(' · ')}${sub ? ' · ' + esc(sub) : ''}</span></span>${icon('chevR', 18, 'cell-chev')}</button>`;
+    <span class="ev-main"><span class="ev-title">${esc(e.title)}</span><span class="ev-sub">${types.map(tt => `${tdot(tt)}${typeName(tt, e)}`).join(' · ')}${sub ? ' · ' + esc(sub) : ''}</span></span>${icon('chevR', 18, 'cell-chev')}</button>`;
 }
 /* Un mes cada vez: flechas para pasar de mes en el mismo sitio; debajo, los cultos del mes */
 const monthCount = key => new Set(ALL_DATES.filter(d => d.startsWith(key)).flatMap(d => evs(d).map(e => e.id))).size;
@@ -2907,7 +2917,7 @@ function monthScreen(y, m, selISO, openId){
   const label = k => { const [yy, mm] = k.split('-').map(Number); return { name: cap(MONTHS[mm - 1]), y: yy }; };
   const shift = (k, n) => { const [yy, mm] = k.split('-').map(Number); const d = new Date(yy, mm - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
   const head = k => { const l = label(k), c = monthCount(k); return `<button type="button" class="ag-arrow" data-shift="-1" aria-label="Mes anterior">${icon('chevL', 22)}</button>
-    <div class="ag-mtitle" aria-live="polite"><h1 class="t-large">${l.name}</h1><span>${l.y}${c ? ` · ${plural(c, 'culto', 'cultos')}` : ''}</span></div>
+    <div class="ag-mtitle" aria-live="polite"><h1 class="t-large">${l.name}</h1><span>${l.y}${c ? ` · ${plural(c, 'cita', 'citas')}` : ''}</span></div>
     <button type="button" class="ag-arrow" data-shift="1" aria-label="Mes siguiente">${icon('chevR', 22)}</button>`; };
   const content = `<div class="ag-mhead">${head(key)}</div>
     <div class="wd-row" aria-hidden="true">${WD.map(d => `<span>${d}</span>`).join('')}</div>
@@ -2997,6 +3007,230 @@ function openSearch(){
 
 Object.assign(__exports, { evRow });
 });
+__def("js/screens/cambios.js", function(__exports){
+/* =====================================================================
+   Cambios
+   Cómo visten las imágenes marianas de vestir en cada tiempo litúrgico
+   (Adviento, Cuaresma, Semana Santa, Pascua, tiempo ordinario, sus cultos…).
+   Datos en data/data.js: CAMBIOS_TIEMPOS, CAMBIOS_IMAGENES y CAMBIOS.
+   · Fototeca: tarjeta de acceso encima de «Cultos / Todas» (como Ensayos en la Agenda).
+   · /fototeca/cambios: cabecera del apartado (CAMBIOS_PORTADA) y una tarjeta por tiempo,
+     con la portada de ese tiempo.
+   · /fototeca/cambios/<tiempo>: portada, carrusel de imágenes y mosaico fijo
+   · /fototeca/cambios/<tiempo>/<imagen>: galería de cada imagen, con su texto (CAMBIOS[].texto)
+     (siempre las mismas casillas, en el mismo orden; las que faltan, solo con el nombre).
+   · Ficha de cada hermandad: solo el cambio del tiempo actual.
+   ===================================================================== */
+const { esc, img, slug, icon, HERMS, TODAY, $ } = __req("js/util.js");
+const { screen, register } = __req("js/router.js");
+const { openViewer } = __req("js/screens/visor.js");
+
+const findHerm = name => { const n = slug(name || ''); return n ? HERMS.find(x => slug(x.h.nombre || '') === n || slug(x.name) === n) : null; };
+
+/* ---------- Datos ---------- */
+const TIEMPOS = (typeof CAMBIOS_TIEMPOS !== 'undefined' ? CAMBIOS_TIEMPOS : []).slice().sort((a, b) => a.desde.localeCompare(b.desde));
+const IMGS = () => typeof CAMBIOS_IMAGENES !== 'undefined' ? CAMBIOS_IMAGENES : [];
+const tiempoActual = () => TIEMPOS.filter(t => t.desde <= TODAY).pop() || TIEMPOS[0] || null;
+const tiempoById = id => TIEMPOS.find(t => t.id === id);
+
+let cache = null;
+function cambios(){
+  if (cache) return cache;
+  cache = (typeof CAMBIOS !== 'undefined' ? CAMBIOS : []).map(c => {
+    const t = tiempoById(c.tiempo) || { id:c.tiempo, periodo:'', anio:'', desde:'' };
+    const herm = findHerm(c.hermandad);
+    const album = { id:c.id, titulo:c.virgen, fecha:t.desde, herm, hermandad:c.hermandad, tipo:`Cambio de ${t.periodo}`, sub:`${t.periodo} ${t.anio}`,
+      lugar: herm ? herm.h.sede || '' : '', foto:c.foto || '', link:`/fototeca/cambios/${t.id}` };
+    return { ...c, t, herm, album, photos:(c.fotos || []).map((url, k) => ({ url, herm, album, k, credit:c.foto || '' })) };
+  }).filter(c => c.photos.length);
+  return cache;
+}
+const byId = id => cambios().find(c => c.id === id);
+const sameV = (a, b) => slug(a.virgen) === slug(b.virgen) && slug(a.hermandad) === slug(b.hermandad);
+const delTiempo = t => cambios().filter(c => c.tiempo === t.id);
+/* Mosaico: siempre las mismas casillas (CAMBIOS_IMAGENES), con su foto si ya está.
+   «encuadre» en cada cambio coloca la cara en la casilla cuadrada (object-position de la primera foto). */
+const mosaico = t => { const list = delTiempo(t); return IMGS().map(v => ({ v, c: list.find(c => sameV(c, v)) || null })); };
+const progreso = t => { const m = mosaico(t); return { done: m.filter(x => x.c).length, total: m.length }; };
+const SECCION = typeof CAMBIOS_PORTADA !== 'undefined' ? CAMBIOS_PORTADA : null;
+const portada = t => t.portada || (delTiempo(t)[0] && delTiempo(t)[0].photos[0].url) || '';
+const isNow = t => tiempoActual() && tiempoActual().id === t.id;
+/* Galería de cada imagen: /fototeca/cambios/<tiempo>/<imagen> */
+const galSlug = c => c.id.startsWith(c.tiempo + '-') ? c.id.slice(c.tiempo.length + 1) : c.id;
+const galUrl = c => `/fototeca/cambios/${c.tiempo}/${galSlug(c)}`;
+/* Nombre corto (el del mosaico) y lo que va delante: «María Santísima del» + «Dulce Nombre» */
+const nombres = c => { const v = IMGS().find(v => sameV(c, v)); const n = v && v.nombre;
+  if (n && n !== c.virgen && c.virgen.endsWith(n)) return { pre: c.virgen.slice(0, -n.length).trim(), n };
+  return { pre: '', n: c.virgen }; };
+/* El tiempo en orden del mosaico */
+const ordenados = t => { const list = delTiempo(t); return IMGS().map(v => list.find(c => sameV(c, v))).filter(Boolean).concat(list.filter(c => !IMGS().some(v => sameV(c, v)))); };
+
+/* ---------- Ficha de hermandad: el cambio del tiempo actual ---------- */
+function cambiosHerm(x){
+  const t = tiempoActual(); if (!t) return '';
+  const own = delTiempo(t).filter(c => c.herm && slug(c.herm.name) === slug(x.name));
+  if (!own.length) return '';
+  return `<section class="hf-sec cb-herm"><h2 class="ev-h2">Cambios</h2>
+    ${own.map(c => `<div class="cb-v">
+      <p class="cb-v-head"><b>${esc(c.virgen)}</b><span>Vestida para ${esc(t.periodo)} · ${t.anio}</span></p>
+      <div class="cb-strip hscroll" role="group" aria-label="Fotos de ${esc(c.virgen)} en ${esc(t.periodo)}">
+        ${c.photos.map((p, k) => `<button type="button" class="cb-ph ph" data-cb="${c.id}" data-k="${k}" aria-label="Foto ${k + 1} de ${c.photos.length} de ${esc(c.virgen)}">${img(p.url, 640, { pos:'50% 20%' })}</button>`).join('')}
+      </div></div>`).join('')}
+    <div class="hf-pad"><button type="button" class="btn btn-gray btn-wide" data-go="/fototeca/cambios/${t.id}">${icon('fototeca', 20)} Ver todos los cambios de ${esc(t.periodo)}</button></div>
+  </section>`;
+}
+
+/* ---------- Fototeca: tarjeta de acceso (foto de cabecera del apartado) ---------- */
+function cambiosWidget(){
+  const t = tiempoActual(); if (!t) return '';
+  const { done, total } = progreso(t), pic = SECCION ? (SECCION.widget || SECCION.url) : portada(t), wpos = SECCION ? (SECCION.widgetPos || SECCION.pos) : '50% 16%';
+  return `<button type="button" class="cb-widget" data-go="/fototeca/cambios">
+    <span class="cb-widget-ph ph">${pic ? img(pic, 240, { pos:wpos }) : ''}</span>
+    <span class="cb-widget-t"><small>Cambios · ${esc(t.periodo)} ${t.anio}</small><b>Así visten este ${esc(t.periodo)}</b><em>${done} de ${total} imágenes</em></span>
+    ${icon('chevR', 18, 'cell-chev')}</button>`;
+}
+
+/* Fondo de página vivo: colores fundidos del tiempo (Adviento: azules claros, rosas y blancos) */
+const fondo = t => { const [a = '#9CC8F0', b = '#F3BCD2', c = '#FFFFFF'] = (t && t.fondo) || []; return { '--f1':a, '--f2':b, '--f3':c }; };
+/* Cabecera con foto: parallax y barra de navegación sobre la foto */
+function heroScreen(s, t){
+  s.el.classList.add('has-stretch', 'hf-screen', 'cb-screen');
+  Object.entries(fondo(t)).forEach(([k, v]) => s.el.style.setProperty(k, v));
+  wireCambios(s.el);
+  const head = $('.hf-hero', s.el), ph = $('.hf-media img', s.el), nav = s.navbar;
+  s.scroller.addEventListener('scroll', () => {
+    const y = s.scroller.scrollTop, hH = head.offsetHeight;
+    if (ph) ph.style.transform = y < 0 ? `scale(${1 + -y / hH})` : `translateY(${y * 0.3}px)`;
+    const solid = y > hH - 100; nav.classList.toggle('solid', solid); nav.classList.toggle('show-title', solid); nav.classList.toggle('over-photo', !solid);
+  }, { passive:true });
+  nav.classList.add('over-photo');
+}
+const bar = (done, total) => `<span class="cb-prog-bar"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></span>`;
+
+/* ---------- /fototeca/cambios: cabecera del apartado y una tarjeta por tiempo ---------- */
+const stage = (t, big) => { const { done, total } = progreso(t), pic = portada(t);
+  return `<button type="button" class="cb-stage${big ? ' is-big' : ''}" data-go="/fototeca/cambios/${t.id}">
+    <span class="cb-stage-ph ph">${pic ? img(pic, big ? 1200 : 700, { pos:t.portadaPos || '50% 18%', alt:esc(t.portadaVirgen || '') }) : ''}</span>
+    <span class="cb-stage-t"><small>${isNow(t) ? 'Tiempo actual' : 'Tiempo anterior'} · ${t.anio}</small><b>${isNow(t) ? 'Este ' : ''}${esc(t.periodo)}</b>
+      ${big && t.portadaVirgen ? `<span class="cb-stage-v">${esc(t.portadaVirgen)}</span>` : ''}
+      <span class="cb-stage-meta">${bar(done, total)}<em class="tnum">${done} de ${total}</em></span></span>
+    <span class="cb-stage-go" aria-hidden="true">${icon('chevR', 20)}</span>
+  </button>`; };
+
+register('/fototeca/cambios', 'fototeca', () => {
+  const list = TIEMPOS.filter(t => t.desde <= TODAY || isNow(t)).reverse();
+  const [now, ...prev] = list;
+  const content = `
+    <header class="hf-hero cb-hero${SECCION ? '' : ' no-pic'}">
+      <div class="hf-media ph">${SECCION ? img(SECCION.url, 1400, { eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:SECCION.pos, alt:esc(SECCION.virgen || '') }) : ''}</div>
+      <span class="hf-shade"></span>
+      <div class="hf-text">
+        <p class="hf-over">Fototeca</p>
+        <h1 class="hf-name">Cambios</h1>
+        <p class="hf-full">Cómo visten las imágenes marianas de Ciudad Real en cada tiempo del año.</p>
+      </div>
+    </header>
+    <section class="hf-sec cb-sec">
+      ${now ? stage(now, true) : `<div class="empty"><h3>Cambios en preparación</h3><p>Muy pronto, los primeros cambios.</p></div>`}
+      ${prev.length ? `<h2 class="ev-h2">Tiempos anteriores</h2><div class="cb-stages">${prev.map(t => stage(t, false)).join('')}</div>` : ''}
+    </section>`;
+  return screen({ title:'Cambios', navTitle:'Cambios', large:false, grouped:true, clearNav:true, content, setup: s => heroScreen(s, now) });
+});
+
+/* ---------- /fototeca/cambios/<tiempo>: cabecera, fotos de cada Virgen y mosaico ---------- */
+const card = c => `<button type="button" class="cb-card" data-go="${galUrl(c)}">
+  <span class="cb-card-ph ph">${img(c.photos[0].url, 800, { pos:'50% 16%' })}</span>
+  <b>${esc(c.virgen)}</b>
+</button>`;
+const cell = x => x.c
+  ? `<button type="button" class="cb-cell is-on" data-go="${galUrl(x.c)}"><span class="ph">${img(x.c.photos[0].url, 300, { pos:x.c.encuadre || '50% 45%' })}</span><span class="cb-cell-n">${esc(x.v.nombre || x.v.virgen)}</span></button>`
+  : `<div class="cb-cell is-off"><span class="cb-cell-n">${esc(x.v.nombre || x.v.virgen)}</span></div>`;
+
+register('/fototeca/cambios/([^/]+)', 'fototeca', id => {
+  const t = tiempoById(id); if (!t) return null;
+  const list = delTiempo(t), cells = mosaico(t), { done, total } = progreso(t), pic = portada(t);
+  const content = `
+    <header class="hf-hero cb-hero${pic ? '' : ' no-pic'}">
+      <div class="hf-media ph">${pic ? img(pic, 1400, { eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:t.portadaPos || '50% 22%', alt:esc(t.portadaVirgen || `Cambio de ${t.periodo}`) }) : ''}</div>
+      <span class="hf-shade"></span>
+      <div class="hf-text">
+        <p class="hf-over">Cambios${t.portadaVirgen ? ` · En portada, ${esc(t.portadaVirgen)}` : ''}</p>
+        <h1 class="hf-name">${esc(t.periodo)} <span class="cb-year-n">${t.anio}</span></h1>
+        <div class="cb-prog">${bar(done, total)}<span class="tnum">${done} de ${total} imágenes</span></div>
+      </div>
+    </header>
+
+    <section class="hf-sec cb-rail-sec"><h2 class="ev-h2">${isNow(t) ? 'Así visten este ' : 'Así vistieron en '}${esc(t.periodo)}</h2>
+      ${list.length ? `<div class="cb-rail hscroll" role="group" aria-label="Imágenes vestidas para ${esc(t.periodo)}">${list.map(card).join('')}</div>`
+        : `<p class="hf-foot">Muy pronto, los primeros cambios de ${esc(t.periodo)}.</p>`}
+    </section>
+
+    <section class="hf-sec cb-mosaic-sec"><h2 class="ev-h2">Mosaico ${esc(t.periodo)} ${t.anio}</h2>
+      <div class="cb-mosaic">${cells.map(cell).join('')}</div>
+    </section>`;
+  return screen({ title:`${t.periodo} ${t.anio}`, navTitle:`${t.periodo} ${t.anio}`, large:false, grouped:true, clearNav:true, content, setup: s => heroScreen(s, t) });
+});
+
+/* ---------- /fototeca/cambios/<tiempo>/<imagen>: galería de un cambio, con su texto ---------- */
+const galGrid = c => { const n = c.photos.length;
+  return `<div class="cb-gal">${c.photos.map((p, k) => {
+    const wide = k === 0 || (k === n - 1 && (n - 1) % 2 === 1);
+    return `<button type="button" class="cb-gal-ph ph${wide ? ' is-wide' : ''}" data-cb="${c.id}" data-k="${k}" aria-label="Foto ${k + 1} de ${n}">${img(p.url, wide ? 1200 : 700, { pos:'50% 22%' })}</button>`;
+  }).join('')}</div>`; };
+const parrafos = txt => String(txt || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+
+register('/fototeca/cambios/([^/]+)/([^/]+)', 'fototeca', (tid, gid) => {
+  const t = tiempoById(tid); if (!t) return null;
+  const list = ordenados(t), i = list.findIndex(c => galSlug(c) === gid), c = list[i]; if (!c) return null;
+  const { pre, n } = nombres(c), prev = list[i - 1], next = list[i + 1], txt = parrafos(c.texto);
+  const sede = c.herm && c.herm.h.sede;
+  const nav = (x, dir) => x ? (() => { const nm = nombres(x).n; return `<button type="button" class="cb-nav-b is-${dir}" data-go="${galUrl(x)}">
+      <span class="cb-nav-ph ph">${img(x.photos[0].url, 240, { pos:x.encuadre || '50% 30%' })}</span>
+      <span class="cb-nav-t"><small>${dir === 'prev' ? 'Anterior' : 'Siguiente'}</small><b>${esc(nm)}</b></span></button>`; })() : '<span></span>';
+  const content = `
+    <header class="hf-hero cb-hero cb-gal-hero">
+      <div class="hf-media ph">${img(c.photos[0].url, 1400, { eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:'50% 18%', alt:esc(c.virgen) })}</div>
+      <span class="hf-shade"></span>
+      <div class="hf-text">
+        <p class="hf-over">Cambios · ${esc(t.periodo)} ${t.anio}</p>
+        ${pre ? `<p class="cb-gal-pre">${esc(pre)}</p>` : ''}
+        <h1 class="hf-name">${esc(n)}</h1>
+        <p class="hf-full">${esc(c.hermandad)}</p>
+      </div>
+    </header>
+
+    <section class="hf-sec cb-gal-sec">
+      <div class="cb-gal-meta">
+        <span><small>Vestida para</small><b>${esc(t.periodo)} ${t.anio}</b></span>
+        <span><small>Fotografías</small><b class="tnum">${c.photos.length}</b></span>
+        ${sede ? `<span><small>Sede</small><b>${esc(sede)}</b></span>` : ''}
+      </div>
+      ${txt.length ? `<div class="cb-gal-txt">${txt.map(p => `<p>${esc(p)}</p>`).join('')}</div>` : ''}
+    </section>
+
+    <section class="hf-sec">${galGrid(c)}
+      ${c.foto ? `<p class="hf-foot">Fotografías: ${esc(c.foto)}</p>` : ''}
+    </section>
+
+    <section class="hf-sec cb-gal-end">
+      ${c.herm ? `<div class="hf-pad"><button type="button" class="btn btn-tinted btn-wide" data-go="/hermandades/${c.herm.id}">${icon('hermandades', 20)} Ver la hermandad</button></div>` : ''}
+      ${prev || next ? `<div class="cb-nav">${nav(prev, 'prev')}${nav(next, 'next')}</div>` : ''}
+      <div class="hf-pad"><button type="button" class="btn btn-gray btn-wide" data-go="/fototeca/cambios/${t.id}">${icon('fototeca', 20)} Todo ${esc(t.periodo)} ${t.anio}</button></div>
+    </section>`;
+  return screen({ title:n, navTitle:n, large:false, grouped:true, clearNav:true, content, setup: s => heroScreen(s, t) });
+});
+
+/* Toque en una foto, tarjeta o casilla: visor con las fotos de esa imagen en ese tiempo */
+function wireCambios(root){
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-cb]'); if (!b) return;
+    const c = byId(b.dataset.cb); if (!c) return;
+    openViewer(c.photos, +b.dataset.k || 0, b);
+  });
+}
+
+Object.assign(__exports, { tiempoActual, cambiosHerm, cambiosWidget, wireCambios });
+});
 __def("js/screens/fototeca.js", function(__exports){
 /* =====================================================================
    Fototeca propia de SS Ciudad Real (como Fotos de Apple)
@@ -3013,6 +3247,7 @@ const { toast, longPress, segmented, moveSeg } = __req("js/ui.js");
 const { Spring } = __req("js/spring.js");
 const { openViewer } = __req("js/screens/visor.js");
 const { profileBtn, cell, section } = __req("js/screens/common.js");
+const { cambiosWidget } = __req("js/screens/cambios.js");
 
 const COLS = [3, 5, 7];
 let cols = 3;
@@ -3072,7 +3307,7 @@ function collectionsHTML(){
 register('/fototeca', 'fototeca', () => {
   let mode = 'cultos';
   // Selector Cultos / Todas en la cabecera de la fototeca (fijo al bajar), no flotando sobre los álbumes
-  const content = `<div class="lib-seg">${segmented([['cultos','Cultos'],['todas','Todas']], mode, { glass:true, label:'Vista de la fototeca' })}</div><div class="lib" data-lib>${libraryHTML(mode)}</div><div class="cols-wrap" data-cols>${collectionsHTML()}</div><p class="home-foot">Fotografías de SS Ciudad Real</p>`;
+  const content = `<div class="cb-widget-wrap">${cambiosWidget()}</div><div class="lib-seg">${segmented([['cultos','Cultos'],['todas','Todas']], mode, { glass:true, label:'Vista de la fototeca' })}</div><div class="lib" data-lib>${libraryHTML(mode)}</div><div class="cols-wrap" data-cols>${collectionsHTML()}</div><p class="home-foot">Fotografías de SS Ciudad Real</p>`;
   let off = null;
   return screen({ title:'Fototeca', titleAside: profileBtn(), overline:`${plural(ALL.length, 'FOTO', 'FOTOS')} · ${plural(ALBUMS.filter(a => !soon(a)).length, 'CULTO', 'CULTOS')}${ALBUMS.some(soon) ? ` · ${ALBUMS.filter(soon).length} PRÓXIMAMENTE` : ''}`, content, setup: s => {
     const lib = $('[data-lib]', s.el);
@@ -3200,6 +3435,7 @@ const { curvedBand } = __req("js/mapa.js");
 const { swap } = __req("js/motion.js");
 const { CITAS, PASOS: PASOS_ENS, ensIcon } = __req("js/screens/ensayos.js");
 const { openEvent } = __req("js/screens/evento.js");
+const { cambiosHerm, wireCambios } = __req("js/screens/cambios.js");
 
 /* Una entrada por hermandad (las que salen dos jornadas aparecen en cada una en «Por jornada») */
 const ALL = (() => { const seen = new Set(); return HERMS.filter(x => { const k = slug(x.name); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.name.localeCompare(b.name, 'es')); })();
@@ -3252,7 +3488,7 @@ function firstJornada(){
 }
 
 register('/hermandades', 'hermandades', () => {
-  let cur = firstJornada(), q = '', tipo = store.get('sscr-herm-tipo') === 'gloria' ? 'gloria' : 'penitencia';
+  let cur = firstJornada(), q = '', tipo = 'penitencia';   // siempre se abre en Penitencia
   const content = `${searchBar('Buscar hermandad, titular o sede', 'herm')}
     <div class="seg-wrap herm-seg">${segmented([['penitencia', 'Penitencia'], ['gloria', 'Gloria']], tipo, { glass:true, label:'Tipo de hermandad' })}</div>
     <div class="jtabs-wrap"${tipo === 'gloria' ? ' hidden' : ''}>${jtabs(cur)}</div>
@@ -3265,7 +3501,7 @@ register('/hermandades', 'hermandades', () => {
     wireSearch(s.el, v => { q = v; show(false); });
     s.el.addEventListener('click', e => {
       const sg = e.target.closest('[data-seg]');
-      if (sg) { tipo = sg.dataset.seg; store.set('sscr-herm-tipo', tipo); moveSeg(sg.parentElement, tipo); show(); if (tipo === 'penitencia') requestAnimationFrame(() => { const a = $('.jtab[aria-selected=true]', s.el); if (a) a.scrollIntoView({ inline:'center', block:'nearest' }); }); return; }
+      if (sg) { tipo = sg.dataset.seg; moveSeg(sg.parentElement, tipo); show(); if (tipo === 'penitencia') requestAnimationFrame(() => { const a = $('.jtab[aria-selected=true]', s.el); if (a) a.scrollIntoView({ inline:'center', block:'nearest' }); }); return; }
       const t = e.target.closest('[data-jornada]'); if (!t) return;
       cur = t.dataset.jornada; $$('.jtab', s.el).forEach(b => b.setAttribute('aria-selected', b === t));
       t.scrollIntoView({ inline:'center', block:'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -3372,6 +3608,8 @@ register('/hermandades/([^/]+)/([^/]+)', 'hermandades', (js, hs) => {
       <p class="hf-tit-v selectable">${esc(hh.titulares)}</p>
     </section>` : ''}
 
+    ${cambiosHerm(x)}
+
     ${hh.isViaCrucis ? [['Celebración', hh.celebracion], ['Imagen que preside', hh.imagenPreside], ['Dinámica', hh.dinamica], ['Recorrido y estaciones', hh.recorridoEstaciones]].filter(([, v]) => ok(v)).map(([k, v]) =>
       `<section class="ev-about"><h2 class="ev-h2">${k}</h2><div class="ev-desc selectable"><p>${esc(v).replace(/\n/g, '<br>')}</p></div></section>`).join('') + (hh.nota ? `<p class="hf-note">${icon('info', 16)} ${esc(hh.nota)}</p>` : '') : ''}
 
@@ -3402,6 +3640,7 @@ register('/hermandades/([^/]+)/([^/]+)', 'hermandades', (js, hs) => {
 
   return screen({ title: x.name, navTitle: short(x.name), large:false, grouped:true, clearNav:true, content, setup: s => {
     s.el.classList.add('has-stretch', 'hf-screen');
+    wireCambios(s.el);
     const head = $('.hf-hero', s.el), pic = $('.hf-media img', s.el), nav = s.navbar;
     s.scroller.addEventListener('scroll', () => {
       const y = s.scroller.scrollTop, hH = head.offsetHeight;
@@ -3681,72 +3920,209 @@ function rebuildRoot(){ setTimeout(() => rebuildAll(), 0); }
 });
 __def("js/screens/noticias.js", function(__exports){
 /* =====================================================================
-   Noticias: portada con la noticia destacada y lista; artículo a pantalla
-   completa con su foto, titular en Cormorant y galería
+   Noticias · «La Gaceta»
+   Portada con aire de periódico: cabecera con la fecha, noticia de portada,
+   destacadas, columna de actualidad y archivo de noticias anteriores.
+   El artículo se maqueta como una página de periódico: antetítulo, titular,
+   entradilla, firma, ladillos, puntos clave, citas, actos de la agenda en
+   forma de entrada, galería y barra de lectura.
+   Nada se corta: titulares y entradillas se ven siempre enteros.
    ===================================================================== */
-const { icon, esc, $, img, fmtNewsDate, richText, share } = __req("js/util.js");
+const { icon, esc, $, img, fmtNewsDate, fmtLong, richText, share, evById, parseISO, MONTHS, TODAY, cap } = __req("js/util.js");
 const { screen, register, navigate } = __req("js/router.js");
 const { toast, longPress } = __req("js/ui.js");
 const { openViewer } = __req("js/screens/visor.js");
 const { profileBtn } = __req("js/screens/common.js");
 
-const lead = n => String(n.text || '').split('\n').find(Boolean) || '';
-
+/* ---------- Ayudas de texto ---------- */
+const paras = n => String(n.text || '').split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
+const plain = t => String(t || '').replace(/\*\*/g, '').replace(/^-\s+/gm, '');
+const lead = n => plain((paras(n)[0] || '').split('\n')[0]);
 const mins = n => Math.max(1, Math.round(String(n.text || '').split(/\s+/).length / 200));
-const plain = t => String(t || '').replace(/\*\*/g, '');
-const ndate = n => { const m = String(n.date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? { d:+m[3], m:['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2] - 1] } : null; };
-const stamp = n => { const d = ndate(n); return d ? `<span class="nc-stamp"><b class="tnum">${d.d}</b><i>${d.m}</i></span>` : ''; };
+const sec = n => n.seccion || 'Actualidad';
+const bold = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const dparts = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? { d:+m[3], m:MONTHS[+m[2] - 1].slice(0, 3), y:m[1] } : null; };
+const ageDays = n => { const m = String(n.date || '').match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/); if (!m) return 999;
+  return Math.round((parseISO(TODAY) - new Date(+m[1], +m[2] - 1, +(m[3] || 1))) / 864e5); };
+const pic = (n, w, o = {}) => img(n.coverImage, w, { pos:n.coverPos || '', ...o });
+
+/* ---------- Portada ---------- */
+const leadStory = (n, big) => `
+  <button type="button" class="np-lead${big ? ' is-first' : ''} np-rev" data-go="/noticias/${n.id}" data-news="${n.id}">
+    <span class="np-lead-media ph">${pic(n, 1400, { ws:[640, 1000, 1400], sizes:'(min-width:1024px) 60vw, 100vw', eager:big })}</span>
+    <span class="np-lead-text">
+      <span class="np-kick"><b>${esc(sec(n))}</b>${big ? '<i>Portada</i>' : '<i>Destacada</i>'}</span>
+      <span class="np-lead-title">${esc(n.title)}</span>
+      <span class="np-lead-stand">${esc(lead(n))}</span>
+      <span class="np-meta"><span>${esc(fmtNewsDate(n.date))} · ${mins(n)} min de lectura</span><span class="np-go">Leer ${icon('chevR', 14)}</span></span>
+    </span>
+  </button>`;
+
+const item = n => `
+  <button type="button" class="np-item np-rev" data-go="/noticias/${n.id}" data-news="${n.id}">
+    <span class="np-item-top">
+      <span class="np-item-txt"><span class="np-kick"><b>${esc(sec(n))}</b></span><span class="np-item-title">${esc(n.title)}</span></span>
+      <span class="np-item-ph ph">${pic(n, 360, { ws:[240, 480], sizes:'120px' })}</span>
+    </span>
+    <span class="np-item-stand">${esc(lead(n))}</span>
+    <span class="np-meta"><span>${esc(fmtNewsDate(n.date))} · ${mins(n)} min de lectura</span></span>
+  </button>`;
+
+const archRow = n => { const d = dparts(n.date); return `
+  <button type="button" class="np-arch-row np-rev" data-go="/noticias/${n.id}" data-news="${n.id}">
+    <span class="np-arch-date">${d ? `<b class="tnum">${d.d}</b><i>${d.m}</i>` : `<i>${esc(fmtNewsDate(n.date))}</i>`}</span>
+    <span class="np-arch-txt"><small>${esc(sec(n))} · ${esc(n.source || 'SS Ciudad Real')}</small><b>${esc(n.title)}</b></span>
+    ${icon('chevR', 16, 'np-arch-chev')}
+  </button>`; };
 
 register('/noticias', 'noticias', () => {
-  const [first, ...rest] = NOTICIAS;
-  const content = !first ? `<div class="empty">${icon('newspaper', 44)}<h3>Sin noticias</h3><p>Aquí aparecerá la actualidad cofrade de Ciudad Real.</p></div>` : `
-    <button type="button" class="news-feature" data-go="/noticias/${first.id}" data-news="${first.id}">
-      <span class="nf-media ph">${img(first.coverImage, 1200, { ws:[640, 1000, 1400], sizes:'(min-width:760px) 720px, 100vw', pos:first.coverPos || '' })}</span>
-      <span class="nf-top">${stamp(first)}</span>
-      <span class="nf-body"><span class="nf-src">${esc(first.source || 'SS Ciudad Real')}</span>
-        <span class="nf-title">${esc(first.title)}</span><span class="nf-lead">${esc(plain(lead(first)))}</span>
-        <span class="nf-foot"><span>${icon('clock', 14)} ${mins(first)} min de lectura</span><span class="nf-read">Leer ${icon('chevR', 14)}</span></span></span>
-    </button>
-    ${rest.length ? `<header class="news-head"><p class="h-over">Actualidad</p><h2 class="h-title">Más noticias</h2></header>
-      <div class="news-grid">${rest.map((n, i) => `
-      <button type="button" class="news-card${i > 1 ? ' news-brief' : ''}" data-go="/noticias/${n.id}" data-news="${n.id}">
-        <span class="nc-media ph">${img(n.coverImage, 700, { ws:[480, 800], sizes:'(min-width:760px) 40vw, 92vw', pos:n.coverPos || '' })}${stamp(n)}</span>
-        <span class="nc-body"><span class="nc-src">${esc(n.source || fmtNewsDate(n.date))}</span>
-          <span class="nc-title">${esc(n.title)}</span>
-          <span class="nc-lead">${esc(plain(lead(n)))}</span>
-          <span class="nc-foot"><span>${esc(fmtNewsDate(n.date))} · ${mins(n)} min</span><span class="nf-read">Leer ${icon('chevR', 14)}</span></span></span></button>`).join('')}</div>` : ''}
-    <p class="news-foot">Fuentes citadas en cada noticia.</p>`;
+  const all = NOTICIAS.slice();
+  if (!all.length) return screen({ title:'Noticias', titleAside: profileBtn(), grouped:true,
+    content:`<div class="empty">${icon('newspaper', 44)}<h3>Sin noticias</h3><p>Aquí aparecerá la actualidad cofrade de Ciudad Real.</p></div>` });
+  const [first, ...rest] = all;
+  const featured = rest.filter(n => n.destacada);
+  const others = rest.filter(n => !n.destacada);
+  const now = others.filter(n => ageDays(n) <= 21), old = others.filter(n => ageDays(n) > 21);
+  const secs = [...new Set(all.map(sec))];
+  const content = `
+    <div class="np">
+      <header class="np-mast">
+        <div class="np-mast-band">
+          <div class="np-mast-id"><b>Actualidad cofrade</b><span>Ciudad Real</span></div>
+          <span class="np-mast-date">${(d => d ? `<b class="tnum">${d.d}</b><i>${d.m} ${d.y}</i>` : '')(dparts(TODAY))}</span>
+        </div>
+        <label class="np-search">${icon('search', 18)}<input type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar noticias, hermandades, actos…" aria-label="Buscar noticias"><button type="button" class="np-search-x" hidden aria-label="Borrar búsqueda">${icon('x', 14)}</button></label>
+        <nav class="np-secs" aria-label="Secciones">${['Todas', ...secs].map((x, i) => `<button type="button" class="np-sec-chip${i ? '' : ' on'}" data-sec="${i ? esc(x) : ''}">${esc(x)}</button>`).join('')}</nav>
+      </header>
+      <div class="np-results" hidden aria-live="polite"></div>
+      <div class="np-main">
+      ${leadStory(first, true)}
+      ${featured.map(n => leadStory(n, false)).join('')}
+      ${now.length ? `<section class="np-sec"><h2 class="np-h"><span>Actualidad</span></h2><div class="np-cols">${now.map(item).join('')}</div></section>` : ''}
+      ${old.length ? `<section class="np-sec"><h2 class="np-h"><span>Noticias anteriores</span></h2><div class="np-arch">${old.map(archRow).join('')}</div></section>` : ''}
+      </div>
+      <p class="np-foot">Fuentes citadas en cada noticia · Redacción SS Ciudad Real</p>
+    </div>`;
   return screen({ title:'Noticias', titleAside: profileBtn(), grouped:true, content, setup: s => {
+    // Buscador y secciones: filtran todas las noticias; sin filtro se ve la portada
+    const inp = $('.np-search input', s.el), x = $('.np-search-x', s.el), res = $('.np-results', s.el), main = $('.np-main', s.el);
+    let cur = '';
+    const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const run = () => {
+      const q = norm(inp.value.trim()); x.hidden = !inp.value;
+      if (!q && !cur) { res.hidden = true; main.hidden = false; return; }
+      const words = q.split(/\s+/).filter(Boolean);
+      const hits = all.filter(n => (!cur || sec(n) === cur) && words.every(w => norm(`${n.title} ${plain(n.text)} ${sec(n)} ${n.source || ''}`).includes(w)));
+      main.hidden = true; res.hidden = false;
+      res.innerHTML = `<h2 class="np-h"><span>${cur && !q ? esc(cur) : 'Resultados'}</span></h2><p class="np-res-n">${hits.length === 1 ? '1 noticia' : `${hits.length} noticias`}</p>`
+        + (hits.length ? `<div class="np-arch">${hits.map(archRow).join('')}</div>` : `<p class="np-res-empty">No hay noticias que coincidan con «${esc(inp.value.trim())}».</p>`);
+    };
+    inp.addEventListener('input', run);
+    x.addEventListener('click', () => { inp.value = ''; run(); inp.focus(); });
+    s.el.addEventListener('click', e => { const c = e.target.closest('.np-sec-chip'); if (!c) return;
+      cur = c.dataset.sec; s.el.querySelectorAll('.np-sec-chip').forEach(b => b.classList.toggle('on', b === c)); run(); });
     longPress(s.el, '[data-news]', el => { const n = NOTICIAS.find(x => x.id === +el.dataset.news); return n ? [
       { label:'Leer', icon:'newspaper', run: () => navigate(`/noticias/${n.id}`) },
       { label:'Compartir', icon:'share', run: () => share(n.title, `${location.origin}/noticias/${n.id}`, toast) }] : []; });
   } });
 });
 
+/* ---------- Cuerpo del artículo ----------
+   · «**Título**» solo en un párrafo  → ladillo
+   · «**Clave.** texto»               → punto clave (se agrupan los seguidos)
+   · lista «- **Fecha:** texto»       → filas con la clave a la izquierda
+   · lista normal                     → lista con puntos
+   · «"cita"»                         → cita destacada                       */
+function body(ps){
+  let out = '', pts = [];
+  const flush = () => { if (pts.length) { out += `<div class="ar-points${pts.length > 1 ? '' : ' one'}">${pts.join('')}</div>`; pts = []; } };
+  ps.forEach(p => {
+    const lines = p.split('\n').map(s => s.trim()).filter(Boolean);
+    const only = p.match(/^\*\*([^*]+)\*\*$/);
+    const point = !only && lines.length === 1 && p.match(/^\*\*([^*]+?)\.\*\*\s+([\s\S]+)$/);
+    if (point) { pts.push(`<div class="ar-point"><h4>${esc(point[1])}</h4><p>${bold(point[2])}</p></div>`); return; }
+    flush();
+    if (only) { out += `<h3 class="ar-sub"><span>${esc(only[1])}</span></h3>`; return; }
+    // Párrafo con un ladillo en la primera línea y una lista debajo
+    let i = 0;
+    const head = lines[0].match(/^\*\*([^*]+)\*\*$/);
+    if (head) { out += `<h3 class="ar-sub"><span>${esc(head[1])}</span></h3>`; i = 1; }
+    let buf = [], list = [];
+    const fP = () => { if (buf.length) { out += `<p>${buf.map(bold).join('<br>')}</p>`; buf = []; } };
+    const fL = () => { if (!list.length) return;
+      // «**Clave:** texto» o «Clave corta: texto» → filas con la clave a la izquierda
+      const key = x => x.match(/^\*\*([^*]+):\*\*\s*(.*)$/) || x.match(/^([^:*]{3,42}):\s+(.+)$/);
+      const keyed = list.length > 1 && list.every(key);
+      out += keyed
+        ? `<dl class="ar-keys">${list.map(x => { const m = key(x); return `<div><dt>${esc(m[1])}</dt><dd>${bold(cap(m[2]))}</dd></div>`; }).join('')}</dl>`
+        : `<ul class="ar-list">${list.map(x => `<li>${bold(x)}</li>`).join('')}</ul>`;
+      list = []; };
+    for (; i < lines.length; i++) {
+      const s = lines[i], q = s.match(/^["“](.+)["”]\.?$/);
+      if (/^-\s+/.test(s)) { fP(); list.push(s.replace(/^-\s+/, '')); }
+      else if (q) { fP(); fL(); out += `<blockquote class="ar-quote">${esc(q[1])}</blockquote>`; }
+      else { fL(); buf.push(s); }
+    }
+    fP(); fL();
+  });
+  flush();
+  return out;
+}
+
+/* Acto de la agenda como una entrada */
+const ticket = e => { const d = parseISO(e.date); return `
+  <button type="button" class="ar-tk" data-go="/agenda/${e.date}/${e.id}">
+    <span class="ar-tk-date"><i>${['dom','lun','mar','mié','jue','vie','sáb'][d.getDay()]}</i><b class="tnum">${d.getDate()}</b><i>${MONTHS[d.getMonth()].slice(0, 3)}</i></span>
+    <span class="ar-tk-txt"><small>${esc(e.timeTxt || e.time || 'Agenda')}</small><b>${esc(e.title)}</b><em>Ver en la agenda ${icon('chevR', 13)}</em></span>
+    ${e.image ? `<span class="ar-tk-ph ph">${img(e.image, 300, { pos:e.imagePos || '' })}</span>` : ''}
+  </button>`; };
+
 register('/noticias/(\\d+)', 'noticias', id => {
   const n = NOTICIAS.find(x => x.id === +id); if (!n) return null;
+  const ps = paras(n);
+  const stand = ps[0] ? bold(ps[0].replace(/\n/g, ' ')) : '';
   const imgs = (n.images || []).filter(u => u !== n.coverImage);
-  const more = NOTICIAS.filter(x => x.id !== n.id).slice(0, 2);
+  const evs = (n.eventos || []).map(evById).filter(Boolean);
+  const idx = NOTICIAS.indexOf(n);
+  const more = [...NOTICIAS.slice(idx + 1), ...NOTICIAS.slice(0, idx)].slice(0, 3);
+  const d = dparts(n.date);
   const content = `
-    <div class="stretch-head art-head ph">${img(n.coverImage, 1400, { ws:[640, 1000, 1400], sizes:'100vw', eager:true, pos:n.coverPos || '' })}<span class="stretch-fade"></span>${stamp(n)}</div>
-    <article class="article-wrap art">
-      <div class="art-top"><p class="art-src">${esc(n.source || 'SS Ciudad Real')}</p><button type="button" class="art-share" data-share aria-label="Compartir">${icon('share', 18)}</button></div>
-      <h1 class="article-title selectable">${esc(n.title)}</h1>
-      <div class="art-meta"><span>${icon('agenda', 15)} ${esc(fmtNewsDate(n.date))}</span><span>${icon('clock', 15)} ${mins(n)} min de lectura</span></div>
-      <div class="article selectable">${richText(n.text)}</div>
-      ${imgs.length ? `<h2 class="art-h2">Imágenes</h2><div class="art-gallery">${imgs.map((u, k) => `<button type="button" class="ag-ph ph" data-nph="${k}" aria-label="Imagen ${k + 1}">${img(u, 800)}</button>`).join('')}</div>` : ''}
-      <div class="x-actions" style="padding:0"><button type="button" class="btn btn-filled btn-wide" data-share>${icon('share', 20)} Compartir noticia</button></div>
-      ${more.length ? `<h2 class="art-h2">Seguir leyendo</h2><div class="art-more">${more.map(m => `<button type="button" class="art-more-row" data-go="/noticias/${m.id}"><span class="ph">${img(m.coverImage, 300, { pos:m.coverPos || '' })}</span><span><small>${esc(fmtNewsDate(m.date))}</small><b>${esc(m.title)}</b></span></button>`).join('')}</div>` : ''}
-    </article>`;
+    <div class="stretch-head art-head ph">${pic(n, 1600, { ws:[640, 1000, 1400, 1600], sizes:'100vw', eager:true })}<span class="stretch-fade"></span></div>
+    <article class="ar">
+      <header class="ar-head">
+        <p class="ar-kick"><b>${esc(sec(n))}</b>${d ? `<span class="ar-stamp"><b class="tnum">${d.d}</b>${d.m} ${d.y}</span>` : `<span class="ar-stamp">${esc(fmtNewsDate(n.date))}</span>`}</p>
+        <h1 class="ar-title selectable">${esc(n.title)}</h1>
+        ${stand ? `<p class="ar-stand selectable">${stand}</p>` : ''}
+        <div class="ar-by">
+          <img class="ar-by-mark" src="icons/icon-192.png" alt="" width="40" height="40">
+          <span class="ar-by-txt"><b>Redacción SS Ciudad Real</b><small>${esc(n.source ? 'Fuente: ' + n.source : 'SS Ciudad Real')} · ${mins(n)} min de lectura</small></span>
+          <button type="button" class="ar-share" data-share aria-label="Compartir">${icon('share', 18)}</button>
+        </div>
+      </header>
+      <div class="ar-grid">
+        <div class="ar-body article selectable">${body(ps.slice(1))}</div>
+        ${evs.length ? `<aside class="ar-side np-rev"><h2 class="ar-side-h">En la agenda</h2><div class="ar-tks">${evs.map(ticket).join('')}</div><p class="ar-side-note">Toca un acto para verlo y añadirlo a tu calendario.</p></aside>` : ''}
+      </div>
+      ${imgs.length ? `<section class="ar-gal np-rev"><h2 class="ar-sec-h"><span>Imágenes</span></h2><div class="ar-gal-strip">${imgs.map((u, k) => `<button type="button" class="ar-gal-ph ph" data-nph="${k}" aria-label="Imagen ${k + 1}">${img(u, 900, { ws:[480, 900] , sizes:'(min-width:760px) 420px, 80vw' })}</button>`).join('')}</div></section>` : ''}
+      <div class="ar-actions"><button type="button" class="btn btn-filled btn-wide" data-share>${icon('share', 20)} Compartir noticia</button></div>
+      ${more.length ? `<section class="ar-more np-rev"><h2 class="ar-sec-h"><span>Seguir leyendo</span></h2><div class="ar-more-grid">${more.map(m => `
+        <button type="button" class="ar-more-card" data-go="/noticias/${m.id}"><span class="ar-more-ph ph">${pic(m, 600, { ws:[360, 600], sizes:'(min-width:760px) 260px, 40vw' })}</span>
+          <span class="ar-more-txt"><small>${esc(sec(m))} · ${esc(fmtNewsDate(m.date))}</small><b>${esc(m.title)}</b></span></button>`).join('')}</div></section>` : ''}
+    </article>
+    <div class="ar-progress" aria-hidden="true"><i></i></div>`;
   return screen({ title:n.title, navTitle:'Noticia', large:false, grouped:true, clearNav:true, content, setup: s => {
-    s.el.classList.add('has-stretch');
-    const head = $('.stretch-head', s.el), nav = s.navbar;
+    s.el.classList.add('has-stretch', 'is-article');
+    const head = $('.stretch-head', s.el), nav = s.navbar, bar = $('.ar-progress i', s.el), art = $('.ar', s.el);
     nav.classList.add('over-photo');
-    s.scroller.addEventListener('scroll', () => {
+    const onScroll = () => {
       const y = s.scroller.scrollTop, hH = head.offsetHeight;
-      head.querySelector('img').style.transform = y < 0 ? `scale(${1 + -y / hH})` : `translateY(${y * 0.25}px)`;
+      const im = head.querySelector('img'); if (im) im.style.transform = y < 0 ? `scale(${1 + -y / hH})` : `translateY(${y * 0.3}px) scale(${1 + Math.min(y, hH) / hH * 0.06})`;
+      head.style.setProperty('--fade', Math.min(1, Math.max(0, y / (hH * .8))));
       const solid = y > hH - 100; nav.classList.toggle('solid', solid); nav.classList.toggle('show-title', solid); nav.classList.toggle('over-photo', !solid);
-    }, { passive:true });
+      const max = art.offsetTop + art.offsetHeight - s.scroller.clientHeight;
+      bar.style.transform = `scaleX(${Math.min(1, Math.max(0, y / Math.max(1, max)))})`;
+    };
+    s.scroller.addEventListener('scroll', onScroll, { passive:true }); onScroll();
     s.el.addEventListener('click', e => {
       const p = e.target.closest('[data-nph]'); if (p) openViewer(imgs.map(u => ({ url:u, credit:n.source })), +p.dataset.nph, p);
       if (e.target.closest('[data-share]')) share(n.title, `${location.origin}/noticias/${n.id}`, toast);

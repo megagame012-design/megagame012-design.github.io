@@ -11,6 +11,7 @@ import { curvedBand } from '../mapa.js';
 import { swap } from '../motion.js';
 import { CITAS, PASOS as PASOS_ENS, ensIcon } from './ensayos.js';
 import { openEvent } from './evento.js';
+import { cambiosHerm, wireCambios } from './cambios.js';
 
 /* Una entrada por hermandad (las que salen dos jornadas aparecen en cada una en «Por jornada») */
 const ALL = (() => { const seen = new Set(); return HERMS.filter(x => { const k = slug(x.name); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.name.localeCompare(b.name, 'es')); })();
@@ -63,7 +64,7 @@ function firstJornada(){
 }
 
 register('/hermandades', 'hermandades', () => {
-  let cur = firstJornada(), q = '', tipo = store.get('sscr-herm-tipo') === 'gloria' ? 'gloria' : 'penitencia';
+  let cur = firstJornada(), q = '', tipo = 'penitencia';   // siempre se abre en Penitencia
   const content = `${searchBar('Buscar hermandad, titular o sede', 'herm')}
     <div class="seg-wrap herm-seg">${segmented([['penitencia', 'Penitencia'], ['gloria', 'Gloria']], tipo, { glass:true, label:'Tipo de hermandad' })}</div>
     <div class="jtabs-wrap"${tipo === 'gloria' ? ' hidden' : ''}>${jtabs(cur)}</div>
@@ -76,7 +77,7 @@ register('/hermandades', 'hermandades', () => {
     wireSearch(s.el, v => { q = v; show(false); });
     s.el.addEventListener('click', e => {
       const sg = e.target.closest('[data-seg]');
-      if (sg) { tipo = sg.dataset.seg; store.set('sscr-herm-tipo', tipo); moveSeg(sg.parentElement, tipo); show(); if (tipo === 'penitencia') requestAnimationFrame(() => { const a = $('.jtab[aria-selected=true]', s.el); if (a) a.scrollIntoView({ inline:'center', block:'nearest' }); }); return; }
+      if (sg) { tipo = sg.dataset.seg; moveSeg(sg.parentElement, tipo); show(); if (tipo === 'penitencia') requestAnimationFrame(() => { const a = $('.jtab[aria-selected=true]', s.el); if (a) a.scrollIntoView({ inline:'center', block:'nearest' }); }); return; }
       const t = e.target.closest('[data-jornada]'); if (!t) return;
       cur = t.dataset.jornada; $$('.jtab', s.el).forEach(b => b.setAttribute('aria-selected', b === t));
       t.scrollIntoView({ inline:'center', block:'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -183,6 +184,8 @@ register('/hermandades/([^/]+)/([^/]+)', 'hermandades', (js, hs) => {
       <p class="hf-tit-v selectable">${esc(hh.titulares)}</p>
     </section>` : ''}
 
+    ${cambiosHerm(x)}
+
     ${hh.isViaCrucis ? [['Celebración', hh.celebracion], ['Imagen que preside', hh.imagenPreside], ['Dinámica', hh.dinamica], ['Recorrido y estaciones', hh.recorridoEstaciones]].filter(([, v]) => ok(v)).map(([k, v]) =>
       `<section class="ev-about"><h2 class="ev-h2">${k}</h2><div class="ev-desc selectable"><p>${esc(v).replace(/\n/g, '<br>')}</p></div></section>`).join('') + (hh.nota ? `<p class="hf-note">${icon('info', 16)} ${esc(hh.nota)}</p>` : '') : ''}
 
@@ -213,6 +216,7 @@ register('/hermandades/([^/]+)/([^/]+)', 'hermandades', (js, hs) => {
 
   return screen({ title: x.name, navTitle: short(x.name), large:false, grouped:true, clearNav:true, content, setup: s => {
     s.el.classList.add('has-stretch', 'hf-screen');
+    wireCambios(s.el);
     const head = $('.hf-hero', s.el), pic = $('.hf-media img', s.el), nav = s.navbar;
     s.scroller.addEventListener('scroll', () => {
       const y = s.scroller.scrollTop, hH = head.offsetHeight;
