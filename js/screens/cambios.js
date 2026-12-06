@@ -161,13 +161,16 @@ register('/fototeca/cambios/([^/]+)', 'fototeca', id => {
   return screen({ title:`${t.periodo} ${t.anio}`, navTitle:`${t.periodo} ${t.anio}`, large:false, grouped:true, clearNav:true, content, setup: s => heroScreen(s, t) });
 });
 
-/* ---------- /fototeca/cambios/<tiempo>/<imagen>: galería de un cambio, con su texto ---------- */
+/* ---------- /fototeca/cambios/<tiempo>/<imagen>: galería de un cambio ----------
+   Orden: la foto de portada entera (sin texto encima, para no tapar la cara), el nombre debajo,
+   las fotos enseguida y, después, el cambio contado (cita y primer párrafo; el resto, al pulsar «Seguir leyendo»). */
+const dd = k => String(k).padStart(2, '0');
 const galGrid = c => { const n = c.photos.length, g = c.grande > 0 && c.grande < n ? c.grande : 0;
   /* «grande» abre la galería a todo el ancho; luego el resto de dos en dos (la última, sola, también a lo ancho) */
   const orden = [c.photos[g], ...c.photos.filter((_, k) => k !== g)];
   return `<div class="cb-gal">${orden.map((p, i) => {
     const wide = i === 0 || (i === n - 1 && (n - 1) % 2 === 1);
-    return `<button type="button" class="cb-gal-ph ph${wide ? ' is-wide' : ''}" data-cb="${c.id}" data-k="${p.k}" aria-label="Foto ${i + 1} de ${n}">${img(p.url, wide ? 1200 : 700, { pos:'50% 22%' })}</button>`;
+    return `<button type="button" class="cb-gal-ph ph${wide ? ' is-wide' : ''}" data-cb="${c.id}" data-k="${p.k}" aria-label="Ver la foto ${i + 1} de ${n} a pantalla completa">${img(p.url, wide ? 1200 : 700, { pos:'50% 22%' })}<span class="cb-gal-n tnum" aria-hidden="true">${dd(i + 1)}</span></button>`;
   }).join('')}</div>`; };
 const parrafos = txt => String(txt || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
 
@@ -175,42 +178,54 @@ register('/fototeca/cambios/([^/]+)/([^/]+)', 'fototeca', (tid, gid) => {
   const t = tiempoById(tid); if (!t) return null;
   const list = ordenados(t), i = list.findIndex(c => galSlug(c) === gid), c = list[i]; if (!c) return null;
   const { pre, n } = nombres(c), prev = list[i - 1], next = list[i + 1], txt = parrafos(c.texto);
-  const sede = c.herm && c.herm.h.sede;
-  const nav = (x, dir) => x ? (() => { const nm = nombres(x).n; return `<button type="button" class="cb-nav-b is-${dir}" data-go="${galUrl(x)}">
-      <span class="cb-nav-ph ph">${img(x.photos[0].url, 240, { pos:x.encuadre || '50% 30%' })}</span>
-      <span class="cb-nav-t"><small>${dir === 'prev' ? 'Anterior' : 'Siguiente'}</small><b>${esc(nm)}</b></span></button>`; })() : '<span></span>';
+  const sede = c.herm && c.herm.h.sede, N = c.photos.length;
+  const nav = (x, dir) => x ? `<button type="button" class="cb-nx is-${dir}" data-go="${galUrl(x)}">
+      <span class="cb-nx-ph ph">${img(x.photos[0].url, 500, { pos:x.encuadre || '50% 30%' })}</span>
+      <span class="cb-nx-t"><small>${dir === 'prev' ? `${icon('chevL', 14)} Anterior` : `Siguiente ${icon('chevR', 14)}`}</small><b>${esc(nombres(x).n)}</b><em>${esc(x.hermandad)}</em></span></button>` : '';
+  const story = c.cita || txt.length ? `
+    <section class="cb-g-story${txt.length > 1 ? ' is-long' : ''}">
+      <h2 class="cb-g-h"><span>El cambio</span></h2>
+      ${c.cita ? `<blockquote class="cb-g-cita"><span aria-hidden="true">“</span>${esc(c.cita)}</blockquote>` : ''}
+      ${txt.length ? `<div class="cb-g-txt"><p class="is-first">${esc(txt[0])}</p>${txt.length > 1 ? `<div class="cb-g-more">${txt.slice(1).map(p => `<p>${esc(p)}</p>`).join('')}</div>
+        <button type="button" class="cb-g-read" aria-expanded="false"><span>Seguir leyendo</span>${icon('chevD', 16)}</button>` : ''}</div>` : ''}
+    </section>` : '';
   const content = `
-    <header class="hf-hero cb-hero cb-gal-hero">
-      <div class="hf-media ph">${img(c.photos[0].url, 1400, { eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:'50% 18%', alt:esc(c.virgen) })}</div>
+    <header class="hf-hero cb-hero cb-g-hero">
+      <div class="hf-media ph">${img(c.photos[0].url, 1400, { eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:c.portadaPos || '50% 20%', alt:esc(c.virgen) })}</div>
       <span class="hf-shade"></span>
-      <div class="hf-text">
-        <p class="hf-over">Cambios · ${esc(t.periodo)} ${t.anio}</p>
-        ${pre ? `<p class="cb-gal-pre">${esc(pre)}</p>` : ''}
-        <h1 class="hf-name">${esc(n)}</h1>
-        <p class="hf-full">${esc(c.hermandad)}</p>
-      </div>
     </header>
 
-    <section class="hf-sec cb-gal-sec">
-      <div class="cb-gal-meta">
-        <span><small>Vestida para</small><b>${esc(t.periodo)} ${t.anio}</b></span>
-        <span><small>Fotografías</small><b class="tnum">${c.photos.length}</b></span>
-        ${sede ? `<span><small>Sede</small><b>${esc(sede)}</b></span>` : ''}
+    <section class="cb-g-head">
+      <p class="cb-g-over">Cambios <i aria-hidden="true"></i> ${esc(t.periodo)} ${t.anio}</p>
+      ${pre ? `<p class="cb-g-pre">${esc(pre)}</p>` : ''}
+      <h1 class="cb-g-name">${esc(n)}</h1>
+      <p class="cb-g-herm">${esc(c.hermandad)}</p>
+      <div class="cb-g-chips">
+        ${sede ? `<span>${icon('church', 15)}${esc(sede)}</span>` : ''}
+        <span>${icon('fototeca', 15)}<b class="tnum">${N}</b> ${N === 1 ? 'fotografía' : 'fotografías'}</span>
       </div>
-      ${c.cita ? `<blockquote class="cb-gal-cita">«${esc(c.cita)}»</blockquote>` : ''}
-      ${txt.length ? `<div class="cb-gal-txt">${txt.map(p => `<p>${esc(p)}</p>`).join('')}</div>` : ''}
     </section>
 
-    <section class="hf-sec">${galGrid(c)}
-      ${c.foto ? `<p class="hf-foot">Fotografías: ${esc(c.foto)}</p>` : ''}
+    <section class="cb-g-photos">
+      <h2 class="cb-g-h"><span>Fotografías</span><small>Toca una para verla en grande</small></h2>
+      ${galGrid(c)}
+      ${c.foto ? `<p class="cb-g-credit">Fotografías: ${esc(c.foto)}</p>` : ''}
     </section>
-
-    <section class="hf-sec cb-gal-end">
-      ${c.herm ? `<div class="hf-pad"><button type="button" class="btn btn-tinted btn-wide" data-go="/hermandades/${c.herm.id}">${icon('hermandades', 20)} Ver la hermandad</button></div>` : ''}
-      ${prev || next ? `<div class="cb-nav">${nav(prev, 'prev')}${nav(next, 'next')}</div>` : ''}
+    ${story}
+    <section class="cb-g-end">
+      ${c.herm ? `<button type="button" class="cb-g-herm-b" data-go="/hermandades/${c.herm.id}">
+        <span class="cb-g-herm-i">${icon('hermandades', 22)}</span>
+        <span class="cb-g-herm-t"><small>Su hermandad</small><b>${esc(c.hermandad)}</b>${sede ? `<em>${esc(sede)}</em>` : ''}</span>
+        ${icon('chevR', 18)}</button>` : ''}
+      ${prev || next ? `<h2 class="cb-g-h"><span>Más de ${esc(t.periodo)}</span></h2><div class="cb-nx-row${prev && next ? '' : ' is-one'}">${nav(prev, 'prev')}${nav(next, 'next')}</div>` : ''}
       <div class="hf-pad"><button type="button" class="btn btn-gray btn-wide" data-go="/fototeca/cambios/${t.id}">${icon('fototeca', 20)} Todo ${esc(t.periodo)} ${t.anio}</button></div>
     </section>`;
-  return screen({ title:n, navTitle:n, large:false, grouped:true, clearNav:true, content, setup: s => heroScreen(s, t) });
+  return screen({ title:n, navTitle:n, large:false, grouped:true, clearNav:true, content, setup: s => {
+    heroScreen(s, t); s.el.classList.add('cb-g-screen');
+    const rb = $('.cb-g-read', s.el);
+    if (rb) rb.addEventListener('click', () => { const st = rb.closest('.cb-g-story'), on = !st.classList.contains('is-open');
+      st.classList.toggle('is-open', on); rb.setAttribute('aria-expanded', on); rb.querySelector('span').textContent = on ? 'Leer menos' : 'Seguir leyendo'; });
+  } });
 });
 
 /* Toque en una foto, tarjeta o casilla: visor con las fotos de esa imagen en ese tiempo */
