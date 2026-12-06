@@ -133,7 +133,7 @@ const card = c => `<button type="button" class="cb-card" data-go="${galUrl(c)}">
   <b>${esc(c.virgen)}</b>
 </button>`;
 const cell = x => x.c
-  ? `<button type="button" class="cb-cell is-on" data-go="${galUrl(x.c)}"><span class="ph">${img(x.c.photos[0].url, 300, { pos:x.c.encuadre || '50% 45%' })}</span><span class="cb-cell-n">${esc(x.v.nombre || x.v.virgen)}</span></button>`
+  ? `<button type="button" class="cb-cell is-on" data-go="${galUrl(x.c)}"><span class="ph">${img(x.c.mosaico || x.c.photos[0].url, 300, { pos:(x.c.mosaico && x.c.mosaicoPos) || x.c.encuadre || '50% 45%' })}</span><span class="cb-cell-n">${esc(x.v.nombre || x.v.virgen)}</span></button>`
   : `<div class="cb-cell is-off"><span class="cb-cell-n">${esc(x.v.nombre || x.v.virgen)}</span></div>`;
 
 register('/fototeca/cambios/([^/]+)', 'fototeca', id => {
