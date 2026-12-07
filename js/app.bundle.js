@@ -2699,6 +2699,10 @@ register('/hoy', 'hoy', () => {
   // Fondo vivo de la portada: luces que se mueven despacio, con el color del tiempo litúrgico
   const pas = easter(+TODAY.slice(0, 4)), ceni = toISO(addDays(pas, -46)), ramos = toISO(addDays(pas, -7)), pasc = toISO(pas), pente = toISO(addDays(pas, 49));
   const amb = xmas ? (toXmas > 0 ? 'adviento' : 'navidad') : TODAY >= ceni && TODAY < ramos ? 'cuaresma' : TODAY >= ramos && TODAY < pasc ? 'pasion' : TODAY >= pasc && TODAY <= pente ? 'pascua' : 'ordinario';
+  // Novedad: la sección Cambios (Fototeca), mientras dura la Navidad
+  const camN = typeof CAMBIOS !== 'undefined' ? CAMBIOS.filter(c => c.tiempo === 'adviento-2026').length : 0;
+  const camW = typeof CAMBIOS_PORTADA !== 'undefined' ? CAMBIOS_PORTADA : null;
+  const nuevoCambios = xmas && camN && camW ? `<button type="button" class="hh-new" data-go="/fototeca/cambios"><span class="hh-new-ph"><img src="${camW.widget || camW.url}" alt="" style="object-position:${camW.widgetPos || camW.pos || '50% 30%'}" loading="lazy" decoding="async"></span><span class="hh-new-tx"><small>Novedad</small><b>Cambios · Adviento</b><span>Cómo visten las imágenes marianas · ${camN} ${camN === 1 ? 'imagen' : 'imágenes'}</span></span>${icon('chevR', 16)}</button>` : '';
   // Casete: la marcha del día (data/marchas.js)
   const marcha = marchaHoy();
   const content = `
@@ -2715,6 +2719,7 @@ register('/hoy', 'hoy', () => {
         <p class="hh-quote">La idea no es grabar, es sentir.</p>
         ${nx ? `<button type="button" class="hh-next" data-go="/agenda/${nx.d}/${nx.e.id}"><small>${nx.d === TODAY ? 'Hoy' : 'Próximo'}</small><b class="tnum">${parseISO(nx.d).getDate()} ${MONTHS[parseISO(nx.d).getMonth()].slice(0, 3)}</b><span>${esc(nx.e.title)}</span>${icon('chevR', 16)}</button>` : ''}
         ${xmas && toXmas > 0 ? `<p class="hh-xmas"><b class="tnum">${toXmas}</b> ${toXmas === 1 ? 'día' : 'días'} para Navidad</p>` : ''}
+        ${nuevoCambios}
         </div>
       </div>
     </header>
